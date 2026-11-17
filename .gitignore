@@ -1,6 +1,21 @@
 # macOS
 .DS_Store
 
+# Python (embedded_mpc oracle + tooling)
+embedded_mpc/oracle-env/
+embedded_mpc/pio-env/
+embedded_mpc/firmware/.pio/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# C++ build artefacts
+embedded_mpc/cpp/build/
+*.o
+*.elf
+*.bin
+*.hex
+
 # MATLAB
 *.asv
 *.m~

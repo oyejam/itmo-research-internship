@@ -1,0 +1,9 @@
+# Python reference-oracle environment (Semester III embedded MPC work).
+#   python3.12 -m venv oracle-env
+#   source oracle-env/bin/activate
+#   pip install --only-binary=:all: -r requirements.txt
+numpy>=1.26
+scipy>=1.11
+daqp>=0.5        # dense active-set QP solver (behaves like MATLAB quadprog)
+# osqp is NOT used: it silently returns zeros on the ill-conditioned
+# soft-constraint QP; daqp solves it robustly (see README, Milestone 0).
