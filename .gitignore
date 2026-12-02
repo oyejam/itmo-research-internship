@@ -1,20 +1,37 @@
 # macOS
 .DS_Store
+._*
 
-# Python (embedded_mpc oracle + tooling)
-embedded_mpc/oracle-env/
-embedded_mpc/pio-env/
-embedded_mpc/firmware/.pio/
+
+# Reference literature (copyrighted PDFs, kept on the local disk only)
+Literature/
+
+# Python environments and caches
+.venv*/
+oracle-env/
+pio-env/
 __pycache__/
 *.pyc
 .pytest_cache/
+.ipynb_checkpoints/
 
-# C++ build artefacts
-embedded_mpc/cpp/build/
+# Build output
+Semester III/cpp/build/
+Semester III/firmware/.pio/
 *.o
+*.obj
 *.elf
 *.bin
 *.hex
+*.map
+
+# Generated data sets and training runs
+Semester III/ml/data/
+Semester III/ml/runs/*
+!Semester III/ml/runs/r3/
+Semester III/emu/build/
+Semester III/results/*.npz
+Semester III/thesis/*.pdf.tmp
 
 # MATLAB
 *.asv
@@ -23,15 +40,18 @@ slprj/
 *.slxc
 octave-workspace
 
-# LaTeX build artefacts
-report/*.aux
-report/*.log
-report/*.out
-report/*.toc
-report/*.lof
-report/*.lot
-report/*.bbl
-report/*.blg
-report/*.fls
-report/*.fdb_latexmk
-report/*.synctex.gz
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Word lock files
+~$*

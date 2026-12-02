@@ -1,0 +1,20 @@
+# Python environment for the Semester III embedded MPC work (Python 3.12).
+#   python -m venv C:\Users\jamiu\envs\mpc-main
+#   C:\Users\jamiu\envs\mpc-main\Scripts\activate
+#   pip install --only-binary=:all: -r requirements.txt
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128     (GPU training)
+# PlatformIO goes in a separate environment (see docs/SETUP_WINDOWS.md).
+numpy>=1.26
+scipy>=1.11
+daqp>=0.5        # dense active-set QP solver (behaves like MATLAB quadprog)
+matplotlib>=3.8
+pyserial>=3.5    # processor-in-the-loop link to the board
+python-docx>=1.1 # Word version of the thesis
+lxml>=5.0        # Word equations (Office Math)
+latex2mathml>=3.77  # LaTeX math parser used for the Word equations
+pymupdf>=1.24    # renders the TikZ diagrams to PNG for the Word version
+pypdf>=4.0
+cmake>=3.28      # build tools (CMake and Ninja are used with the MinGW compiler)
+ninja>=1.11
+# osqp is NOT used: it silently returns zeros on the ill-conditioned
+# soft-constraint QP; daqp solves it robustly.

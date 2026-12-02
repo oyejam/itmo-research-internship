@@ -1,0 +1,74 @@
+[
+ {
+  "mode": "GET_ALTITUDE",
+  "deck": 1.0,
+  "cond": 15171711.630301999,
+  "single_precision_cholesky": true
+ },
+ {
+  "mode": "TRACKING",
+  "deck": 1.0,
+  "cond": 341262060.6846163,
+  "single_precision_cholesky": true
+ },
+ {
+  "mode": "DESCENT",
+  "deck": 0.0,
+  "cond": 21160269185.870132,
+  "single_precision_cholesky": false
+ },
+ {
+  "mode": "DESCENT",
+  "deck": 0.1,
+  "cond": 7797558556.652144,
+  "single_precision_cholesky": false
+ },
+ {
+  "mode": "DESCENT",
+  "deck": 0.5,
+  "cond": 163294118.52744612,
+  "single_precision_cholesky": false
+ },
+ {
+  "mode": "DESCENT",
+  "deck": 1.2,
+  "cond": 28996223.605473693,
+  "single_precision_cholesky": true
+ },
+ {
+  "mode": "DESCENT",
+  "deck": 3.0,
+  "cond": 28996223.6119028,
+  "single_precision_cholesky": true
+ },
+ {
+  "mode": "FLARE",
+  "deck": 0.0,
+  "cond": 14341073791.150303,
+  "single_precision_cholesky": false
+ },
+ {
+  "mode": "FLARE",
+  "deck": 0.1,
+  "cond": 5306839447.661339,
+  "single_precision_cholesky": false
+ },
+ {
+  "mode": "FLARE",
+  "deck": 0.5,
+  "cond": 145555572.40703514,
+  "single_precision_cholesky": false
+ },
+ {
+  "mode": "FLARE",
+  "deck": 1.2,
+  "cond": 49620308.37069614,
+  "single_precision_cholesky": true
+ },
+ {
+  "mode": "FLARE",
+  "deck": 3.0,
+  "cond": 49533253.25168547,
+  "single_precision_cholesky": true
+ }
+]

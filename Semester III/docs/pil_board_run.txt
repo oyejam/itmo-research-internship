@@ -1,0 +1,38 @@
+=== PIL host - board: /dev/tty.usbserial-1420 @ 460800 baud ===
+    horizon N=14, request=747 B, response=27 B
+    step   0 mode=GET_ALTITUDE   solve= 5114.8 ms  iters=127
+    step  25 mode=APPROACH       solve= 1299.4 ms  iters=18
+    step  50 mode=TRACKING       solve= 1269.9 ms  iters=16
+    step  75 mode=TRACKING       solve= 2927.0 ms  iters=86
+    step 100 mode=TRACKING       solve= 2202.2 ms  iters=55
+    step 125 mode=TRACKING       solve= 1167.1 ms  iters=1
+    step 150 mode=TRACKING       solve= 1166.8 ms  iters=1
+    step 175 mode=TRACKING       solve= 1167.0 ms  iters=1
+    step 200 mode=TRACKING       solve= 1166.8 ms  iters=1
+    step 225 mode=TRACKING       solve= 1166.9 ms  iters=1
+    step 250 mode=TRACKING       solve= 1166.9 ms  iters=1
+    step 275 mode=TRACKING       solve= 1166.9 ms  iters=1
+    step 300 mode=TRACKING       solve= 1166.8 ms  iters=1
+    step 325 mode=TRACKING       solve= 1166.9 ms  iters=1
+    step 350 mode=TRACKING       solve= 1166.7 ms  iters=1
+    step 375 mode=TRACKING       solve= 1166.9 ms  iters=1
+    step 400 mode=TRACKING       solve= 1166.8 ms  iters=1
+    step 425 mode=TRACKING       solve= 1166.9 ms  iters=1
+    step 450 mode=TRACKING       solve= 1166.7 ms  iters=1
+    step 475 mode=TRACKING       solve= 1166.8 ms  iters=1
+    step 500 mode=TRACKING_STABLE solve= 1166.8 ms  iters=1
+    step 525 mode=DESCENT        solve= 1159.9 ms  iters=1
+    step 550 mode=DESCENT        solve= 1159.9 ms  iters=1
+    step 575 mode=FLARE          solve= 1168.7 ms  iters=1
+
+    landed          : 1
+    touchdown time  : 59.10 s
+    position dev    : 0.030 m
+    roll dev        : 0.03 deg
+    steps           : 591   (host wall 947.77 s)
+    active-set iters: mean 9.1, max 163
+    board solve time: mean 1385298 us, max 8352850 us (worst = 8352.85 ms; 100 ms budget @ 10 Hz)
+
+RESULT: PASS - PIL loop closed and landed.
+
+[exited with code 0]
