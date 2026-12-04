@@ -7,18 +7,29 @@ pil_protocol.py). Collects landing metrics and per-step solve time measured on
 the board (DWT cycles -> microseconds).
 
 Modes:
-  --port /dev/tty.usbserial-XXXX   talk to the real board (M2 steps 2-3)
-  --loopback                       spin up an in-process FAKE board (the ctypes
-                                   C++ lib over a pty) to validate host+protocol
-                                   WITHOUT hardware. Timing is N/A in loopback.
+  --port COM5 (or /dev/tty.usbserial-XXXX)
+                                   talk to the real board
+  --dry-run {baseline,fast,con}    no hardware: the compiled solver of the laptop
+                                   answers like the matching firmware (works on
+                                   every system). Timing is N/A, iteration counts
+                                   are the reference for the board run.
+  --loopback                       older variant of the dry run over a pty (macOS
+                                   and Linux only; needs libmpc built)
+
+Options:
+  --log FILE.csv                   write one row per step (mode, board cycles,
+                                   solve time, iterations) and FILE.json with the
+                                   landing metrics
 
 Run now (no board):
-    python tests/pil_host.py --loopback
+    python tests/pil_host.py --dry-run baseline
 On the board later:
-    python tests/pil_host.py --port /dev/tty.usbserial-XXXX
+    python tests/pil_host.py --port COM5
 """
 import argparse
+import csv
 import ctypes
+import json
 import os
 import sys
 import threading
@@ -40,7 +51,7 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", "Semester II"))
 # Fake board (loopback): the compiled C++ lib answering the same protocol.
 # ---------------------------------------------------------------------------
 def _load_lib():
-    for name in ("libmpc.dylib", "libmpc.so"):
+    for name in ("libmpc.dylib", "libmpc.so", "libmpc.dll"):
         cand = os.path.join(HERE, "..", "cpp", "build", name)
         if os.path.exists(cand):
             lib = ctypes.CDLL(cand)
@@ -91,6 +102,54 @@ def fake_board_loop(master_fd, lib, stop):
 
 
 # ---------------------------------------------------------------------------
+# Dry run: a stand-in for the serial port that answers like the firmware.
+# ---------------------------------------------------------------------------
+class DryRunBoard:
+    """Pyserial-like object. It parses the same request frames as the firmware and
+    answers with the compiled solver of the laptop, configured exactly like the
+    matching PlatformIO environment (see firmware/platformio.ini):
+        baseline  elite_f103ze           mpc.cpp, no iteration limit
+        fast      elite_f103ze_fast      structured solver, shifted start, no state limits
+        con       elite_f103ze_fast_con  structured solver, penalty 1e5, back-off 0.7, 1000 iterations
+    The cycle count is reported as 0 because a laptop has no DWT counter."""
+
+    def __init__(self, kind):
+        import fastlib
+        names = {v: k for k, v in fastlib.MODE_CODE.items()}
+        self._mode_name = names
+        if kind == "baseline":
+            self.sol, self.cap = fastlib.Baseline(), 0
+        elif kind == "fast":
+            self.sol, self.cap = fastlib.Fast(64, ws=fastlib.WS_SHIFT, rho=0.0, margin=1.0, outer=12), 0
+        elif kind == "con":
+            self.sol, self.cap = fastlib.Fast(64, ws=fastlib.WS_SHIFT, rho=1e5, margin=0.7, outer=12), 1000
+        else:
+            raise ValueError(kind)
+        self._rx = b""
+        self._tx = b""
+
+    def write(self, data):
+        self._rx += data
+        while len(self._rx) >= P.REQ_LEN:
+            frame, self._rx = self._rx[:P.REQ_LEN], self._rx[P.REQ_LEN:]
+            if frame[:2] != P.REQ_MAGIC or frame[-1] != P._xor(frame[2:-1]):
+                continue                                   # the firmware drops corrupt frames too
+            mode, deck, x, uPrev, ref = P.unpack_request(frame[2:-1])
+            du = self.sol.step(x, uPrev, ref, self._mode_name[mode], deck, self.cap)
+            self._tx += P.pack_response(du, 0, self.sol.last_iters)
+
+    def flush(self):
+        pass
+
+    def read(self, n):
+        out, self._tx = self._tx[:n], self._tx[n:]
+        return out
+
+    def close(self):
+        pass
+
+
+# ---------------------------------------------------------------------------
 # Closed-loop plant driving the board over `ser` (a pyserial-like object).
 # ---------------------------------------------------------------------------
 def _ser_read_exact(ser, n):
@@ -125,7 +184,7 @@ def run_plant(ser, trial=1):
     umin = (p["uav"]["minOmegaSq"] - 1) * np.ones(nu)
     umax = (p["uav"]["maxOmegaSq"] - 1) * np.ones(nu)
     lg = {k: [] for k in ("t", "x", "usv", "mode")}
-    cycles_list, iters_list = [], []
+    cycles_list, iters_list, modes_list = [], [], []
 
     for step in range(p["sim"]["maxSteps"]):
         t = step * p["sim"]["dt"]
@@ -142,7 +201,7 @@ def run_plant(ser, trial=1):
         if frame[:2] != P.RESP_MAGIC:
             raise IOError("bad response magic")
         du, cycles, iters = P.unpack_response(frame[2:2 + P._RESP_PAYLOAD])
-        cycles_list.append(cycles); iters_list.append(iters)
+        cycles_list.append(cycles); iters_list.append(iters); modes_list.append(mode)
         if step % 25 == 0:
             print(f"    step {step:3d} mode={mode:14s} "
                   f"solve={cycles/P.CPU_HZ*1e3:7.1f} ms  iters={iters}", flush=True)
@@ -153,7 +212,7 @@ def run_plant(ser, trial=1):
 
     for k in lg:
         lg[k] = np.array(lg[k]) if k != "mode" else lg[k]
-    return lg, np.array(cycles_list), np.array(iters_list)
+    return lg, np.array(cycles_list), np.array(iters_list), modes_list
 
 
 def main():
@@ -161,7 +220,10 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--port", help="serial device of the real board")
     g.add_argument("--loopback", action="store_true",
-                   help="in-process fake board (no hardware) to test host+protocol")
+                   help="in-process fake board over a pty (macOS/Linux only), to test host+protocol")
+    g.add_argument("--dry-run", choices=("baseline", "fast", "con"),
+                   help="no hardware: the laptop solver answers like the matching firmware environment")
+    ap.add_argument("--log", help="write per-step results to this CSV file (and the metrics to the same name with .json)")
     ap.add_argument("--baud", type=int, default=460800)
     ap.add_argument("--timeout", type=float, default=120.0,
                     help="seconds to wait for the board to answer one step (the constrained solver can need tens of seconds)")
@@ -170,7 +232,10 @@ def main():
     import serial
 
     stop = threading.Event(); thread = None
-    if args.loopback:
+    if args.dry_run:
+        ser = DryRunBoard(args.dry_run)
+        where = f"DRY RUN (laptop solver imitating the '{args.dry_run}' firmware)"
+    elif args.loopback:
         import tty
         master_fd, slave_fd = os.openpty()
         tty.setraw(master_fd); tty.setraw(slave_fd)
@@ -196,7 +261,7 @@ def main():
     print(f"=== PIL host - board: {where} ===")
     print(f"    horizon N={P.EMBED_N}, request={P.REQ_LEN} B, response={P.RESP_LEN} B")
     t0 = time.time()
-    lg, cycles, iters = run_plant(ser)
+    lg, cycles, iters, modes = run_plant(ser)
     wall = time.time() - t0
     stop.set()
     try:
@@ -216,9 +281,26 @@ def main():
         print(f"    board solve time: mean {us.mean():.0f} us, max {us.max():.0f} us "
               f"(worst = {us.max()/1000:.2f} ms; 100 ms budget @ 10 Hz)")
     else:
-        print("    board solve time: N/A (loopback) - real cycles come from the STM32")
+        print("    board solve time: N/A (no hardware) - real cycles come from the STM32")
 
     ok = m["landed"] and m["positionDeviation"] < 0.5
+    if args.log:
+        ms = cycles / P.CPU_HZ * 1e3
+        os.makedirs(os.path.dirname(os.path.abspath(args.log)), exist_ok=True)
+        with open(args.log, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["step", "mode", "cycles", "solve_ms", "iters"])
+            for k in range(len(cycles)):
+                w.writerow([k, modes[k], int(cycles[k]), f"{ms[k]:.3f}", int(iters[k])])
+        summary = {"source": where, "landed": int(m["landed"]), "touchdown_s": float(m["touchdownTime"]),
+                   "position_dev_m": float(m["positionDeviation"]), "roll_dev_deg": float(np.degrees(m["rollDeviation"])),
+                   "steps": int(len(cycles)), "wall_s": float(wall), "iters_mean": float(iters.mean()),
+                   "iters_max": int(iters.max()),
+                   "solve_ms_mean": float(ms.mean()) if np.any(cycles > 0) else None,
+                   "solve_ms_max": float(ms.max()) if np.any(cycles > 0) else None, "passed": bool(ok)}
+        with open(os.path.splitext(args.log)[0] + ".json", "w") as fh:
+            json.dump(summary, fh, indent=2)
+        print(f"    log written     : {args.log}")
     print("\nRESULT:", "PASS - PIL loop closed and landed." if ok else "FAIL.")
     return 0 if ok else 1
 
