@@ -1,0 +1,250 @@
+{
+ "kappa_m3": 2.0424037748922457,
+ "budget_ms": 100.0,
+ "runs": {
+  "baseline": {
+   "steps": 591,
+   "landed": 1,
+   "position_dev_m": 0.030164021870337822,
+   "touchdown_s": 59.1,
+   "wall_s": 946.4620385169983,
+   "iters_mean": 9.135363790186124,
+   "iters_max": 163,
+   "iters_same_as_laptop": 1.0,
+   "ms_mean": 1385.8689576988156,
+   "ms_median": 1167.269,
+   "ms_p99": 5451.778,
+   "ms_max": 8357.441,
+   "ms_step0": 5117.445,
+   "within_budget": 0,
+   "over_5s": 9,
+   "phases": {
+    "GET_ALTITUDE": {
+     "steps": 18,
+     "median_ms": 1342.19,
+     "mean_ms": 1529.542722222222,
+     "max_ms": 5117.445,
+     "within_budget": 0
+    },
+    "APPROACH": {
+     "steps": 13,
+     "median_ms": 1288.476,
+     "mean_ms": 1355.695,
+     "max_ms": 2108.554,
+     "within_budget": 0
+    },
+    "TRACKING": {
+     "steps": 462,
+     "median_ms": 1167.2785,
+     "mean_ms": 1362.9775584415584,
+     "max_ms": 6324.276,
+     "within_budget": 0
+    },
+    "TRACKING_STABLE": {
+     "steps": 11,
+     "median_ms": 1167.098,
+     "mean_ms": 1167.1204545454545,
+     "max_ms": 1167.287,
+     "within_budget": 0
+    },
+    "DESCENT": {
+     "steps": 66,
+     "median_ms": 1160.444,
+     "mean_ms": 1500.6665606060606,
+     "max_ms": 7467.309,
+     "within_budget": 0
+    },
+    "FLARE": {
+     "steps": 21,
+     "median_ms": 1169.99,
+     "mean_ms": 1538.7999999999997,
+     "max_ms": 8357.441,
+     "within_budget": 0
+    }
+   },
+   "fit": {
+    "fixed_ms": 1092.068388787516,
+    "per_iter_ms": 32.16079574487477,
+    "r2": 0.7804890572114098,
+    "floor_ms": 1160.038
+   },
+   "emulator": {
+    "variant": "baseline",
+    "steps": 129,
+    "iters_agree": 1.0,
+    "board_mean_ms": 1907.166441860465,
+    "emu_mean_ms": 1926.256569002427,
+    "ratio": 0.9900895200311511,
+    "board_max_ms": 6324.276,
+    "emu_max_ms": 6584.455547716065,
+    "median_abs_rel_err": 0.013797491017715265,
+    "corr_log": 0.9998723309756605
+   }
+  },
+  "fast": {
+   "steps": 591,
+   "landed": 1,
+   "position_dev_m": 0.030164022393731296,
+   "touchdown_s": 59.1,
+   "wall_s": 152.9186818599701,
+   "iters_mean": 6.526226734348562,
+   "iters_max": 127,
+   "iters_same_as_laptop": 1.0,
+   "ms_mean": 193.50531472081218,
+   "ms_median": 63.726,
+   "ms_p99": 1764.2931,
+   "ms_max": 2644.183,
+   "ms_step0": 2644.183,
+   "within_budget": 384,
+   "over_5s": 0,
+   "phases": {
+    "GET_ALTITUDE": {
+     "steps": 18,
+     "median_ms": 148.2855,
+     "mean_ms": 321.20494444444444,
+     "max_ms": 2644.183,
+     "within_budget": 4
+    },
+    "APPROACH": {
+     "steps": 13,
+     "median_ms": 218.227,
+     "mean_ms": 325.1851538461539,
+     "max_ms": 1221.911,
+     "within_budget": 0
+    },
+    "TRACKING": {
+     "steps": 462,
+     "median_ms": 63.6995,
+     "mean_ms": 181.901645021645,
+     "max_ms": 2129.443,
+     "within_budget": 369
+    },
+    "TRACKING_STABLE": {
+     "steps": 11,
+     "median_ms": 63.677,
+     "mean_ms": 63.671727272727274,
+     "max_ms": 63.718,
+     "within_budget": 11
+    },
+    "DESCENT": {
+     "steps": 66,
+     "median_ms": 209.25,
+     "mean_ms": 226.9328636363636,
+     "max_ms": 1437.784,
+     "within_budget": 0
+    },
+    "FLARE": {
+     "steps": 21,
+     "median_ms": 212.499,
+     "mean_ms": 220.7631904761905,
+     "max_ms": 381.867,
+     "within_budget": 0
+    }
+   },
+   "fit": {
+    "fixed_ms": 63.40522893780369,
+    "per_iter_ms": 19.934962586922083,
+    "r2": 0.9512965618689377,
+    "floor_ms": 63.573
+   },
+   "emulator": {
+    "variant": "fast64_shift",
+    "steps": 129,
+    "iters_agree": 1.0,
+    "board_mean_ms": 529.3271162790697,
+    "emu_mean_ms": 540.1822637194987,
+    "ratio": 0.9799046577988616,
+    "board_max_ms": 2129.443,
+    "emu_max_ms": 2195.2084542816174,
+    "median_abs_rel_err": 0.013474848539893653,
+    "corr_log": 0.9998950338934602
+   }
+  },
+  "con": {
+   "steps": 455,
+   "landed": 1,
+   "position_dev_m": 0.027965101171909982,
+   "touchdown_s": 45.5,
+   "wall_s": 649.6383938789368,
+   "iters_mean": 21.024175824175824,
+   "iters_max": 1000,
+   "iters_same_as_laptop": 0.9560439560439561,
+   "ms_mean": 1231.8258527472526,
+   "ms_median": 91.286,
+   "ms_p99": 18050.214499999984,
+   "ms_max": 23334.796,
+   "ms_step0": 22721.056,
+   "within_budget": 242,
+   "over_5s": 31,
+   "phases": {
+    "GET_ALTITUDE": {
+     "steps": 47,
+     "median_ms": 1050.878,
+     "mean_ms": 1641.027574468085,
+     "max_ms": 22721.056,
+     "within_budget": 0
+    },
+    "APPROACH": {
+     "steps": 60,
+     "median_ms": 4826.902,
+     "mean_ms": 5861.232616666665,
+     "max_ms": 22657.162,
+     "within_budget": 0
+    },
+    "TRACKING": {
+     "steps": 244,
+     "median_ms": 91.0275,
+     "mean_ms": 428.4919344262294,
+     "max_ms": 23334.796,
+     "within_budget": 231
+    },
+    "TRACKING_STABLE": {
+     "steps": 11,
+     "median_ms": 91.058,
+     "mean_ms": 91.04236363636363,
+     "max_ms": 91.091,
+     "within_budget": 11
+    },
+    "DESCENT": {
+     "steps": 73,
+     "median_ms": 236.98,
+     "mean_ms": 284.5448630136986,
+     "max_ms": 3776.388,
+     "within_budget": 0
+    },
+    "FLARE": {
+     "steps": 20,
+     "median_ms": 240.1825,
+     "mean_ms": 267.66185,
+     "max_ms": 786.656,
+     "within_budget": 0
+    }
+   },
+   "fit": {
+    "fixed_ms": 661.9223951203234,
+    "per_iter_ms": 27.107053441381282,
+    "r2": 0.8196352975825428,
+    "floor_ms": 90.803
+   },
+   "emulator": {
+    "variant": "con64_pil",
+    "steps": 129,
+    "iters_agree": 0.8682170542635659,
+    "board_mean_ms": 3802.459550387597,
+    "emu_mean_ms": 3928.864067639017,
+    "ratio": 0.9678267012868734,
+    "board_max_ms": 23334.796,
+    "emu_max_ms": 24280.227130161238,
+    "median_abs_rel_err": 0.02939330743459912,
+    "corr_log": 0.9965594759897376
+   },
+   "emulator_other_landing": {
+    "variant": "con64_shift",
+    "emu_mean_ms": 2871.800028354774,
+    "ratio": 1.3240683588146591,
+    "emu_iters_mean": 40.883720930232556,
+    "board_iters_mean_steps_1_129": 62.89147286821706
+   }
+  }
+ }
+}

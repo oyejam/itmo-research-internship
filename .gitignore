@@ -16,8 +16,8 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Build output
-Semester III/cpp/build/
-Semester III/firmware/.pio/
+Semester III/Tech Project Internship/cpp/build/
+Semester III/Tech Project Internship/firmware/.pio/
 *.o
 *.obj
 *.elf
@@ -26,12 +26,12 @@ Semester III/firmware/.pio/
 *.map
 
 # Generated data sets and training runs
-Semester III/ml/data/
-Semester III/ml/runs/*
-!Semester III/ml/runs/r3/
-Semester III/emu/build/
-Semester III/results/*.npz
-Semester III/thesis/*.pdf.tmp
+Semester III/Tech Project Internship/ml/data/
+Semester III/Tech Project Internship/ml/runs/*
+!Semester III/Tech Project Internship/ml/runs/r3/
+Semester III/Tech Project Internship/emu/build/
+Semester III/Tech Project Internship/results/*.npz
+Semester III/Tech Project Internship/thesis/*.pdf.tmp
 
 # MATLAB
 *.asv

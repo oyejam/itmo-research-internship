@@ -1,0 +1,14 @@
+{
+  "source": "COM3 @ 460800 baud",
+  "landed": 1,
+  "touchdown_s": 59.1,
+  "position_dev_m": 0.030164022393731296,
+  "roll_dev_deg": 0.03168314681098082,
+  "steps": 591,
+  "wall_s": 152.9186818599701,
+  "iters_mean": 6.526226734348562,
+  "iters_max": 127,
+  "solve_ms_mean": 193.50531016168455,
+  "solve_ms_max": 2644.1829861111114,
+  "passed": true
+}

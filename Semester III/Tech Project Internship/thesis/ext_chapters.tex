@@ -1,0 +1,599 @@
+
+\section{Constraint-Aware Embedded MPC}\label{sec:constraints}
+
+
+Section \ref{sec:pil} showed that the condensed controller lands with the same accuracy on the microcontroller as on the desktop. That result was obtained from one landing. This section tests the controller over a population of randomised landings and finds a flaw that the single trial could not show: the condensed program has no state constraints, and the vehicle leaves the admissible flight envelope by a wide margin. The flaw is then repaired with a constraint mechanism that is cheap enough for the embedded solver.
+
+
+\subsection{State Constraints in the Reference Method}
+
+
+The reference controller keeps the roll and pitch angles within 45 degrees, each horizontal velocity component within 8 m/s, the vertical velocity within 4 m/s and each body rate within 2 rad/s. In the full quadratic program these limits are soft constraints with one slack variable per predicted state. The condensed program of Section \ref{sec:embedded} dropped the slack variables to fit the 64 kB of RAM, and the first report of the third semester stated that the state limits are represented through the FAA weighting. The FAA weights, however, only act in the landing phase; in the navigation and following phases the attitude weights are small (0.5 to 1) and nothing in the cost keeps the predicted tilt or speed bounded.
+
+
+\subsection{Monte Carlo Test}
+
+
+The test follows the Semester II protocol: the UAV starts at (-42, -18, 2) m with Gaussian offsets of 5 m and 3 m, and the wave phase is set by the trial index. 200 landings were flown with each controller, all of them different from the landings used to build the learned warm start of Section \ref{sec:learned}. A landing counts as successful when the vehicle reaches the deck, deviates by less than 1 m and has a vertical speed below 1.2 m/s. A limit is counted as exceeded when the peak tilt is above 45.5 degrees, a horizontal velocity component above 8.1 m/s, the vertical velocity above 4.1 m/s or a body rate above 2.05 rad/s.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Closed-loop results over randomised landings. Peak values are the largest over all landings; the last column is the share of landings in which at least one limit was exceeded.}\label{tab:constraint-compare}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Controller & Landed [\%] & Position dev. [m] & Touchdown [s] & Peak tilt [deg] & Peak vel. [m/s] & Peak rate [rad/s] & Limit exceeded [\%] \\
+\midrule
+Paper QP, soft constraints, N = 20 & 100 & 0.041 & 37.4 & 45 & 8.0 & 3.4 & 1 \\
+Paper QP, soft constraints, N = 14 & 100 & 0.059 & 42.9 & 45 & 8.0 & 2.0 & 0 \\
+Condensed, no constraints (first embedded version) & 98 & 0.049 & 56.4 & 1342498 & 3434887.1 & 1333.6 & 100 \\
+Condensed with penalty & 100 & 0.041 & 46.4 & 37 & 5.6 & 1.7 & 0 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+The condensed controller of Section \ref{sec:embedded} reaches a peak tilt of 1.34e+06 degrees and a speed of 3434887 m/s in the worst landing, and it exceeds a limit in 100 percent of the landings. In 2 percent of the landings it diverges outright. The cause is the hover-linearised model, which has no angle limits: from a start 45 m away the unconstrained optimum saturates the input increments for several steps, and the integrated angular acceleration produces tilt of hundreds of degrees (Figure \ref{fig:tilt}). Such a flight is not physically meaningful, even though the touchdown error of the single trial of Section \ref{sec:pil} was small. The paper's own program at N = 20 stays within its limits in all but a few landings, and at N = 14 in all of them.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig7_constraint_peaks.png}
+\caption{Peak tilt and peak body rate in each landing. The dashed line is the limit. The condensed program without constraints exceeds it by orders of magnitude.}
+\label{fig:peaks}
+\end{figure}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{fig8_tilt_timeseries.png}
+\caption{Roll and pitch during one landing for three controllers (symmetric logarithmic scale, dotted lines at plus and minus 45 degrees).}
+\label{fig:tilt}
+\end{figure}
+
+
+\subsection{Remedies That Do Not Work}
+
+
+Two cheap changes were tried first because they leave the solver untouched. A reference limiter restricts how far from the vehicle the reference trajectory may lie within the horizon, which bounds the commanded speed. Heavier navigation weights on tilt, body rate and velocity make large manoeuvres expensive. Tables \ref{tab:limiter} and \ref{tab:retune} show that neither keeps the vehicle inside the limits: the limiter reduces the tilt but body rates stay above 4 rad/s, and slower limits prevent the landing from completing in the allowed time; the weights reduce the median tilt only when they are so large that the vehicle no longer lands.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Reference limiter (condensed program, no constraints). Median of the per-landing peak tilt and largest body rate.}\label{tab:limiter}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrr}
+\toprule
+Speed limit & Median peak tilt [deg] & Peak rate [rad/s] & Landed [\%] \\
+\midrule
+none & 1066 & 1598.2 & 98 \\
+v=8 vz=4 & 161 & 15.2 & 100 \\
+v=5 vz=3 & 105 & 11.6 & 100 \\
+v=4 vz=2 & 87 & 9.3 & 0 \\
+v=3 vz=2 & 64 & 6.7 & 0 \\
+v=2 vz=1.5 & 45 & 4.5 & 0 \\
+v=1.5 vz=1 & 37 & 4.5 & 0 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\begin{table}[H]
+\centering\small
+\caption{Navigation-weight scaling (tilt / rate / velocity). Median peak tilt over the landings.}\label{tab:retune}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrr}
+\toprule
+Weight factors & Median peak tilt [deg] & Peak rate [rad/s] & Landed [\%] \\
+\midrule
+x1 / x1 / x1 & 1007 & 51.7 & 100 \\
+x10 / x1 / x1 & 981 & 52.5 & 100 \\
+x100 / x1 / x1 & 749 & 41.7 & 100 \\
+x100 / x100 / x1 & 465 & 28.8 & 100 \\
+x1000 / x100 / x10 & 335 & 17.5 & 100 \\
+x1000 / x1000 / x100 & 248 & 12.6 & 0 \\
+x10000 / x1000 / x100 & 170 & 10.7 & 0 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\subsection{Penalty Formulation}
+
+
+The constraints are restored as a quadratic exterior penalty on the predicted states. Let $y = c + A z$ be the predicted roll, pitch, velocity and rate over the horizon, with $c$ the free response and $A$ the corresponding rows of the prediction matrix, and let $b$ be the limits. The step solves
+
+
+\begin{equation}
+\begin{aligned}
+\min_{z}\ &\tfrac12 z^\top H z + f^\top z + \tfrac{\rho}{2}\sum_r \big[\max(0,\,y_r-b_r)^2+\max(0,\,-y_r-b_r)^2\big]\\
+\text{s.t.}\ &|z_i|\le\Delta u_{\max}.
+\end{aligned}
+\end{equation}
+
+
+The objective is convex and continuously differentiable. Writing $V$ for the set of rows that are currently violated, a Newton step solves the box-constrained program with $H_V = H + \rho A_V^\top A_V$ and the correspondingly shifted gradient, so each violated row adds one rank-one term to the Hessian. The box program is solved by the same active-set solver as before. A plain Newton iteration on the violated set did not converge reliably: in the hard landing phases the set oscillated between 20 and 80 rows without settling and the returned input still violated the limits. A backtracking line search on the penalised objective along the Newton direction removes the oscillation, because the penalised objective is convex and decreases monotonically. The penalty weight and a back-off factor on the limits were then chosen by a sweep (Table \ref{tab:penalty-sweep}).
+
+
+\begin{table}[H]
+\centering\small
+\caption{Penalty weight and limit back-off (fully converged solve).}\label{tab:penalty-sweep}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrr}
+\toprule
+Setting & Landed [\%] & Position dev. [m] & Peak tilt [deg] & Peak rate [rad/s] & Limit exceeded [\%] & Touchdown [s] \\
+\midrule
+no constraints & 98 & 0.049 & 1342498 & 1333.6 & 100 & 56.4 \\
+$\rho=10^4$, margin 0.7 & 100 & 0.041 & 54 & 3.8 & 100 & 46.3 \\
+$\rho=10^5$, margin 0.8 & 100 & 0.044 & 46 & 3.9 & 28 & 44.7 \\
+$\rho=10^5$, margin 0.7 & 100 & 0.041 & 44 & 3.1 & 9 & 47.2 \\
+$\rho=10^5$, margin 0.6 & 100 & 0.037 & 32 & 2.3 & 0 & 51.0 \\
+$\rho=10^6$, margin 0.7 & 100 & 0.040 & 40 & 3.1 & 14 & 48.3 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+With a penalty weight of $10^5$ and the limits scaled by 0.7, every landing completes and no limit is exceeded: the peak tilt is 37 degrees against the 45 degree limit and the peak body rate 1.7 rad/s against 2 rad/s. The touchdown deviation is 0.041 m, which matches the paper's program, and the touchdown comes 3.5 s later than with the full N = 14 program because the back-off makes the approach more cautious. This controller is the reference for the rest of the thesis.
+
+
+\subsection{Cost of Constraint Handling}
+
+
+The constraint mechanism is not free. A fully converged step needs 251 thousand multiply-adds on average and 2846 thousand in the worst landing, against 52 thousand and 1062 thousand for the same solver without constraints, and the iteration count has a heavy tail (maximum 244). Section \ref{sec:realtime} measures what this costs on three microcontroller cores and Section \ref{sec:learned} shows how a learned warm start removes most of it.
+
+
+
+\section{Real-Time Solver Engineering and Platform Study}\label{sec:realtime}
+
+
+The measured step time of the baseline solver on the STM32F103 was 1.39 s on average, fourteen times the 100 ms budget. This section removes the avoidable part of that cost with exact changes that leave the answer unchanged, characterises what single precision can and cannot do on this problem, and measures the result on the board itself and on three emulated cores whose timing is anchored to the board.
+
+
+\subsection{Where the Time Goes}
+
+
+The baseline forms the Hessian $H=\Gamma^\top \mathrm{diag}(w)\,\Gamma + R$ at every step from the constant prediction matrix $\Gamma$. Counting operations in the compiled code gives 386 thousand multiply-adds per step on average, of which Hessian formation accounts for about 280 thousand per step. This agrees with the board log, where a step with a single active-set iteration cost 1.17 s and each additional iteration only about 20 ms.
+
+
+\subsection{Structured Hessian}
+
+
+The weights are the same at every prediction step, so the Hessian is affine in the twelve state weights:
+
+
+\begin{equation}
+H(q)=R\,I+\sum_{i=1}^{12} q_i\,G_i,\qquad G_i=\sum_{k=1}^{N}\gamma_{k,i}\gamma_{k,i}^\top,
+\end{equation}
+
+
+where $\gamma_{k,i}$ is the row of the prediction matrix for state $i$ at step $k$. The matrices $G_i$ are constants. Only four of the twelve weights (altitude, roll, pitch and vertical velocity) depend on the deck distance, and only in the descent and flare phases. The remaining part of the Hessian is a constant for each of the four phases, so the firmware stores four constant matrices and four matrices $G_i$ in flash, in packed lower-triangular form, and assembles the Hessian at run time with four weighted additions, about 6 400 multiply-adds, instead of formation from scratch. In the navigation and following phases no assembly is needed. The result is exact: on the oracle test vectors the commanded increment differs from the baseline by zero, with identical iteration counts, and the closed-loop landings are identical.
+
+
+\subsection{Factor Updating, Reuse and Warm Start}
+
+
+The active-set solver adds or releases one bound per iteration. The baseline refactorises the free block at every iteration at a cost of order $m^3/6$ for $m$ free variables. The new solver keeps the Cholesky factor $L$ of the free block and updates it. Appending a variable costs a triangular solve. Removing variable $k$ removes row and column $k$ of the factor and the trailing block is repaired by a rank-one update $L_{33}L_{33}^\top + \ell_{32}\ell_{32}^\top$, which costs of order $(m-k)^2$. When the Hessian is constant (navigation and following phases) and the free set is unchanged between steps, the factor is reused without recomputation. The solver is also started from the previous solution shifted by one step, with its bound pattern, instead of the unshifted previous solution.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Solver variants over 200 randomised landings (no state constraints). All variants give identical landings; operations are thousands of multiply-adds per step.}\label{tab:ops}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrr}
+\toprule
+Variant & Iter. mean & Iter. 99\% & Iter. max & kMAC mean & kMAC 99\% & kMAC max \\
+\midrule
+Baseline (forms $H$) & 8.9 & 102 & 195 & 386.4 & 1308 & 2204 \\
+Structured $H$ & 8.9 & 102 & 195 & 84.9 & 666 & 1222 \\
++ factor reuse & 8.9 & 102 & 195 & 66.0 & 648 & 1222 \\
++ shifted start & 6.5 & 85 & 169 & 51.9 & 487 & 1062 \\
+Cold start (reference) & 24.3 & 132 & 181 & 157.6 & 773 & 1021 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+The structured Hessian cuts the mean cost from 386 to 85 thousand multiply-adds, factor reuse to 66 thousand, and the shifted start to 52 thousand, a reduction by a factor of 7.4 on average and 2.1 in the worst step. The tail is not removed: a few steps after a change of reference (entering the tracking phase, for example) change many bounds at once and need over a hundred iterations (Figure \ref{fig:tail}).
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{fig9_ops_per_step.png}
+\caption{Multiply-adds per step for each solver variant (logarithmic scale).}
+\label{fig:ops}
+\end{figure}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{fig10_iteration_tail.png}
+\caption{Share of steps needing more than a given number of active-set iterations.}
+\label{fig:tail}
+\end{figure}
+
+
+\subsection{Numerical Precision}
+
+
+On a core with a single-precision floating-point unit, double precision is emulated in software and costs far more, so single precision is attractive. Table \ref{tab:cond} shows the condition number of the Hessian: it reaches $2\times10^{10}$ close to the deck, where a single-precision Cholesky factorisation breaks down. Scaling the FAA amplitudes down helps the factorisation but changes the controller; Table \ref{tab:faa} shows that the mean roll deviation at touchdown grows from 0.29 to 1.80 degrees when the FAA terms are removed, so the amplitude should not be reduced for numerical convenience.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Condition number of the condensed Hessian and whether a single-precision Cholesky factorisation succeeds.}\label{tab:cond}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrr}
+\toprule
+Phase & Deck distance [m] & Condition number & Single precision works \\
+\midrule
+Get Altitude & 1.0 & 1.52e+07 & yes \\
+Tracking & 1.0 & 3.41e+08 & yes \\
+Descent & 0.0 & 2.12e+10 & no \\
+Descent & 0.1 & 7.80e+09 & no \\
+Descent & 0.5 & 1.63e+08 & no \\
+Descent & 1.2 & 2.90e+07 & yes \\
+Descent & 3.0 & 2.90e+07 & yes \\
+Flare & 0.0 & 1.43e+10 & no \\
+Flare & 0.1 & 5.31e+09 & no \\
+Flare & 0.5 & 1.46e+08 & no \\
+Flare & 1.2 & 4.96e+07 & yes \\
+Flare & 3.0 & 4.95e+07 & yes \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\begin{table}[H]
+\centering\small
+\caption{Effect of scaling the FAA amplitudes on touchdown (condensed program without constraints).}\label{tab:faa}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrr}
+\toprule
+FAA scale & Landed [\%] & Position dev. [m] & Roll at touchdown [deg] & Vertical speed [m/s] \\
+\midrule
+1 & 100 & 0.047 & 0.29 & 0.41 \\
+0.3 & 100 & 0.029 & 0.69 & 0.46 \\
+0.1 & 100 & 0.025 & 1.21 & 0.48 \\
+0.03 & 100 & 0.023 & 1.62 & 0.49 \\
+0.01 & 100 & 0.022 & 1.76 & 0.49 \\
+0 & 100 & 0.022 & 1.80 & 0.49 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+The single-precision solver nevertheless completes the landings, because it repeats a failed factorisation with a small diagonal shift: the landing success is 98 percent and the position deviation 0.049 m, the same as in double precision. The price is 18724 factorisation failures over 200 landings, a mean of 9.6 iterations per step instead of 6.5, and a larger worst case. Single precision is therefore workable for the unconstrained controller, not robust, and it is not usable for the constrained controller: with the penalty rows the single-precision solver needs 1321 iterations per step on average (double precision: 17), runs into the iteration limit and exceeds a state limit in 81 percent of the landings.
+
+
+\subsection{Block Active-Set Passes}
+
+
+Because the tail comes from many simultaneous changes of the active set, a method that changes all of them at once is a natural candidate. The primal-dual active-set strategy~\cite{hintermuller2003} assigns every variable to lower bound, upper bound or free from the current gradient and solves the free block, which is a semismooth Newton method. It was added in front of the primal method and tried after 0 to 16 primal iterations. It did not help: the mean iteration count rose from 17.1 to between 23.2 and 41.3 and the maximum did not fall. On a Hessian with a condition number of $10^{10}$ the block iteration does not settle and its passes are wasted before the primal method takes over. The option remains in the code, disabled.
+
+
+\subsection{Timing on Three Cores}
+
+
+Timing was obtained with the Renode emulator, which executes the compiled firmware of the actual solver on models of three cores: the STM32F103 (Cortex-M3, 72 MHz, no floating-point unit, the board used so far), an STM32F4 (Cortex-M4F, 168 MHz, single-precision unit) and an STM32F7 (Cortex-M7, 216 MHz, double-precision unit). The firmware replays consecutive recorded solver inputs and reads its own SysTick counter around each call, so the measured quantity is the number of executed instructions. The emulator was set to one instruction per cycle. The replay covers steps 1 to 129 of a landing; step 0, the cold start of the solver, is not part of it. The original and structured solvers replay the mission of Section \ref{sec:pil}. The first constrained row of Table \ref{tab:platform} replays a different landing (trial 1 of the Monte Carlo set, with an iteration limit of 4000), and the row marked ``board mission'' replays the mission of Section \ref{sec:pil} with the iteration limit of 1000 that the firmware uses, so that it can be compared with the board in Section \ref{sec:board}.
+
+
+The cycles-per-instruction factor of the real board was obtained by replaying the exact inputs of the logged processor-in-the-loop run on the baseline solver. The iteration counts agree exactly (18, 16, 86, 55 and 1 iterations at the logged steps) and the ratio of measured to emulated time is 2.04 with a spread of 0.04 over steps that differ by a factor of two in cost (Table \ref{tab:calib}). The factor reflects the flash wait states of the STM32F103 and is applied to all Cortex-M3 results. For the two cores with floating-point units no board measurement is available; their instruction counts are reported as a lower bound and the reader should allow a factor between 1 and 2.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Calibration of the emulator against the logged STM32F103 run (baseline solver, same inputs).}\label{tab:calib}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrr}
+\toprule
+Step & Iterations (board / emulator) & Board [ms] & Emulator [ms] & Ratio \\
+\midrule
+25 & 18 / 18 & 1299.4 & 629.6 & 2.06 \\
+50 & 16 / 16 & 1269.9 & 611.4 & 2.08 \\
+75 & 86 / 86 & 2927.0 & 1466.4 & 2.00 \\
+100 & 55 / 55 & 2202.2 & 1102.6 & 2.00 \\
+125 & 1 / 1 & 1167.1 & 561.6 & 2.08 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\begin{table}[H]
+\centering\small
+\caption{Step time per core and solver (ms) over 129 recorded steps. Values marked * are instruction counts at one instruction per cycle (lower bounds).}\label{tab:platform}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrrr}
+\toprule
+Core & Solver & Mean & 99\% & Max & Within 100 ms [\%] & RAM [kB] \\
+\midrule
+Cortex-M3 & Baseline & 1926.3 & 5689 & 6584 & 0 & 58.8 \\
+Cortex-M3 & Structured, shifted start & 540.2 & 2075 & 2195 & 8 & 49.3 \\
+Cortex-M3 & Structured, single precision & 653.9 & 5320 & 6241 & 14 & 27.1 \\
+Cortex-M3 & Constrained, full solve & 2871.8 & 16975 & 22713 & 23 & 49.3 \\
+Cortex-M3 & Constrained, board mission & 3928.9 & 22770 & 24280 & 8 & 49.3 \\
+Cortex-M4F & Baseline & 175.5* & 515* & 595* & 1* & 58.8 \\
+Cortex-M4F & Structured, shifted start & 49.0* & 187* & 198* & 83* & 49.3 \\
+Cortex-M4F & Structured, single precision & 2.8* & 27* & 36* & 100* & 27.1 \\
+Cortex-M4F & Constrained, full solve & 261.0* & 1538* & 2062* & 50* & 49.3 \\
+Cortex-M4F & Constrained, board mission & 357.1* & 2065* & 2198* & 34* & 49.3 \\
+Cortex-M7 & Baseline & 17.3* & 44* & 50* & 100* & 58.8 \\
+Cortex-M7 & Structured, shifted start & 3.6* & 13* & 14* & 100* & 49.3 \\
+Cortex-M7 & Structured, single precision & 6.6* & 57* & 74* & 100* & 27.1 \\
+Cortex-M7 & Constrained, full solve & 16.6* & 122* & 157* & 98* & 49.3 \\
+Cortex-M7 & Constrained, board mission & 23.3* & 156* & 167* & 95* & 49.3 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig11_platform_time.png}
+\caption{Mean step time (bars) and worst step (whisker) for four solvers on the three cores, against the 100 ms budget.}
+\label{fig:platform}
+\end{figure}
+
+
+On the STM32F103 the structured solver with the shifted start reduces the mean step from 1.93 s to 0.54 s, 3.6 times faster, but over these steps, the hardest of the mission, no variant reaches the 100 ms budget on average and the constrained controller needs several seconds. The board measurements of Section \ref{sec:board} show where in the mission the budget is met. The Cortex-M4F runs the unconstrained single-precision solver in 2.8 ms on average (worst 36 ms, lower bound) but that is the variant that ignores the state limits; the constrained controller needs double precision, which is emulated in software there. The Cortex-M7 handles the constrained controller in 17 ms on average and 157 ms in the worst step (lower bound), which is within the budget on average and over it in the worst steps. On the mission of the board, the constrained controller needs 23 ms on average and 167 ms in the worst step on the Cortex-M7, and 357 ms and 2198 ms on the Cortex-M4F (lower bounds).
+
+
+\subsection{Measurement on the Board}\label{sec:board}
+
+
+The three firmware environments (the original solver, the structured solver, and the constrained solver with an iteration limit of 1000 per step) were built with the STM32 framework, flashed to the STM32F103ZET6 through its serial bootloader and flown through the unchanged processor-in-the-loop host. The microcontroller computed every control step of the landing mission of Section \ref{sec:pil}, and its DWT cycle counter timed each solve. The host also records the iteration count returned by the board, which can be compared with the count of the same solver compiled for the laptop. The original solver occupies 58.0 kB of the 64 kB RAM and 67 kB of flash, the structured and constrained solvers 48.3 kB and 175 kB.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Measurements on the STM32F103 (72 MHz Cortex-M3, no floating-point unit). Dev. is the landing deviation, and As laptop the share of steps with the same iteration count as the same solver on the laptop. In 100 ms is the number of steps that finish inside the budget.}\label{tab:board}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrr}
+\toprule
+Solver & Steps & Dev. [m] & Iter. mean / max & As laptop [\%] & Time mean / median / max [ms] & In 100 ms \\
+\midrule
+Original & 591 & 0.030 & 9.1 / 163 & 100.0 & 1386 / 1167 / 8357 & 0 of 591 \\
+Structured & 591 & 0.030 & 6.5 / 127 & 100.0 & 194 / 64 / 2644 & 384 of 591 \\
+Constrained & 455 & 0.028 & 21.0 / 1000 & 95.6 & 1232 / 91 / 23335 & 242 of 455 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+All three missions end in a landing. The original solver reproduces the run of Section \ref{sec:envelope}, which was made earlier with a different host computer: the mean step is 1386 ms and the worst step 8357 ms, against 1385 ms and 8353 ms before, for the same landing. The structured solver flies the identical landing, because its commands equal those of the original solver, and needs 194 ms per step on average, 7.2 times less. The typical step falls from 1167 ms to 64 ms, a factor of 18, and 384 of its 591 steps finish inside the 100 ms budget, against none for the original solver. The constrained solver lands at 0.028 m after 45.5 s, earlier than the unconstrained controller, as in Table \ref{tab:constraint-compare}. The iteration counts of the board equal those of the laptop in 100, 100 and 95.6 percent of the steps; the small difference for the constrained solver arises near its iteration limit and is most likely due to the different rounding of the two compilers, which was not tested further.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig15_board_step_time.png}
+\caption{Solve time of every step on the board, coloured by mission phase, for the three firmwares. The dashed line is the 100 ms budget.}
+\label{fig:boardtime}
+\end{figure}
+
+
+\begin{table}[H]
+\centering\small
+\caption{Median solve time on the board [ms] by mission phase. The original and structured solvers fly the same mission; the constrained solver flies its own.}\label{tab:boardphase}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrr}
+\toprule
+Phase & Steps & Original & Structured & Steps (constr.) & Constrained \\
+\midrule
+Get Altitude & 18 & 1342 & 148 & 47 & 1051 \\
+Approach & 13 & 1288 & 218 & 60 & 4827 \\
+Tracking & 462 & 1167 & 64 & 244 & 91 \\
+Tracking Stable & 11 & 1167 & 64 & 11 & 91 \\
+Descent & 66 & 1160 & 209 & 73 & 237 \\
+Flare & 21 & 1170 & 212 & 20 & 240 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+The phase decides the cost (Table \ref{tab:boardphase}). In the tracking phase, which takes 462 of the 591 steps of the first two missions, the structured solver needs 64 ms and the constrained solver 91 ms per step, both inside the budget, because the Hessian is constant in that phase and the factorisation is reused. In the descent and the flare the deck distance changes the FAA weights, so the Hessian has to be assembled and factorised at every step, and a step takes about 209 ms for the structured and 237 ms for the constrained solver. The constrained solver is slowest in the approach, where its median is 4.8 s: large changes of the reference switch many bounds and penalty rows at once, and the longest steps use the limit of 1000 iterations. 31 of its steps exceed 5 s and the worst takes 23.3 s.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{fig17_time_vs_iterations.png}
+\caption{Solve time of every board step against its number of active-set iterations, with a straight line fitted to each firmware. The dashed line is the 100 ms budget.}
+\label{fig:boardcost}
+\end{figure}
+
+
+Figure \ref{fig:boardcost} plots the time of each step against its iteration count. A step with a single iteration costs 1160 ms for the original solver, which is the formation of the Hessian, 64 ms for the structured solver and 91 ms for the constrained solver. Beyond that floor every further iteration costs roughly 20 to 30 ms. A straight line fitted to all steps gives 1092 ms plus 32.2 ms per iteration for the original solver (coefficient of determination 0.78), 63 ms plus 19.9 ms for the structured solver (0.95) and 662 ms plus 27.1 ms for the constrained solver (0.82). The fits are coarse, because the cost of an iteration grows with the number of free variables and the constrained solver adds outer penalty passes. They show that the structural changes removed the fixed cost and not the cost of iterating: the floor falls by a factor of 18 while the cost per iteration stays of the same order.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{fig16_board_vs_emulator.png}
+\caption{Emulator against board for steps 1 to 129 of each mission (logarithmic axes). The line marks equality.}
+\label{fig:boardemu}
+\end{figure}
+
+
+The emulator of Section \ref{sec:realtime} can now be tested against the board. For the original solver, which was used to calibrate it, the new run confirms the calibration: on steps 1 to 129, which the emulator replays, the iteration counts agree in all of them, the mean step is 0.99 times the emulated value, the median error of a single step is 1.4 percent and the correlation of the logarithms of the two series is 0.9999. The structured solver was not used in the calibration, so its agreement is an independent test: the ratio is 0.98, the median error 1.3 percent and the correlation 0.9999 (Figure \ref{fig:boardemu}). For the constrained solver the replay of the same mission gives 3929 ms against 3802 ms measured, a ratio of 0.97, a median error of 3 percent per step and iteration counts that agree in 87 percent of the steps. The first constrained entry of Table \ref{tab:platform} gives 2872 ms and would suggest a ratio of 1.32, but it replays a different landing, on which the solver needs 41 iterations per step on average against 63 on the board mission, so it cannot be compared with the board. A comparison is valid only when the same inputs are replayed.
+
+
+Taken together, no firmware is real-time over the whole mission on this core. The structured solver is real-time in the quiet tracking phase and misses the budget in the first steps and in the descent, and the constrained solver is real-time only in the tracking phase and needs seconds in the approach. The emulator reproduces the measured step times of the board to within a few percent when it replays the same inputs. This supports its instruction counts, but the figures for the Cortex-M4F and Cortex-M7 cores remain lower bounds, because no board was available to measure the cycles per instruction of those cores.
+
+
+
+\section{Learned Warm Start for the Constrained Solver}\label{sec:learned}
+
+
+The constrained controller of Section \ref{sec:constraints} is safe but needs a variable and sometimes large number of iterations. An exact solver cannot be stopped early without losing the constraint guarantee, so the cost of the worst step sets the real-time requirement. This section asks whether a neural network trained on the solutions of earlier landings can supply a start point good enough that a few iterations suffice. Learning the solution, rather than replacing the optimiser, keeps the optimiser in the loop: the network proposes and the solver corrects, in the spirit of combining an approximation with online optimisation~\cite{zeilinger2011} and of approximating the control law with a network~\cite{chen2018}.
+
+
+\subsection{Problem Structure and Data}
+
+
+At each step the solver receives the gradient $f$ (56 values) and the free response of the constrained rows (112 values), together with the flight phase and the deck distance; the minimiser is a function of these quantities. They are computed anyway, so they are the network input, together with the previous solution shifted by one step, which is the best simple guess. Training pairs were produced by flying the constrained controller with converged solves on 2 400 randomised landings, half of them with random kicks to velocity, attitude and rate, giving 1.15 million pairs. The generation takes under two minutes on the 24 threads of the laptop.
+
+
+\subsection{Network and Training}
+
+
+The network is a residual multilayer perceptron with ReLU units: it predicts the correction to the shifted previous solution, scaled by the slew limit. Inputs are compressed with an inverse hyperbolic sine and standardised, which handles the range of the gradient from $10^{-3}$ to $10^{4}$. The loss weights the first horizon blocks more and weights the five percent of steps where the shifted solution is far off (root-mean-square error above 0.3 of the slew limit) ten times, since those steps carry most of the iterations. Training took 5 to 90 seconds per network on the RTX 4050, and the whole width study of Table \ref{tab:nets} took a few minutes, which is what made it practical to iterate on data and model.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Networks trained on the aggregated data. RMSE of the input increments, normalised by the slew limit, on held-out landings (the shifted previous solution gives 0.856 on the hard steps).}\label{tab:nets}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrr}
+\toprule
+Hidden layers & Parameters & RMSE all steps & RMSE hard steps & Training [s] \\
+\midrule
+32x2 & 10k & 0.411 & 0.629 & 31 \\
+64x2 & 23k & 0.374 & 0.572 & 31 \\
+128x2 & 53k & 0.363 & 0.561 & 32 \\
+256x2 & 139k & 0.352 & 0.550 & 72 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{fig13_net_accuracy.png}
+\caption{Held-out accuracy of the warm-start networks.}
+\label{fig:netacc}
+\end{figure}
+
+
+\subsection{Approaches That Did Not Improve Convergence}
+
+
+Three natural designs were tested before the one that worked, and they are reported because they are informative. First, regressing the solution directly, without the shifted solution as input, stalls at an error of about 0.12, no better than the shifted solution itself (0.14), and widening the network from 128 to 1024 units did not help, so the limit is the near-discontinuous dependence of the solution on the inputs, not capacity. Second, a classifier for the bound pattern predicts 0.40 wrong bounds per step against 0.63 for reusing last step's pattern, and on the hard steps 5.7 against 13.1; yet starting the solver from that pattern raised the mean iteration count from 17 to 53. Third, combining the network's values with the shifted bound pattern also increased the count. The primal active-set method is sensitive to the consistency between the start point and its working set, and an approximately correct start does not translate into fewer iterations.
+
+
+\subsection{Closed-Loop Behaviour Under an Iteration Budget}
+
+
+What the network does improve is behaviour when the solver is stopped early. Starting from the network output only when it has a lower cost than the shifted solution, and from the shifted solution otherwise (a comparison that costs one matrix-vector product), and allowing only a few inner iterations per step, was tested on 200 landings not used in training. With the shifted start the controller completes almost no landings below 40 iterations; with the learned start every landing completes from 2 iterations upward (Figure \ref{fig:budget}).
+
+
+\begin{table}[H]
+\centering\small
+\caption{Landing success and peak tilt against the inner-iteration budget per step. The tilt limit is 45 degrees and the rate limit 2 rad/s.}\label{tab:budget}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Budget & Shift: landed [\%] & Shift: median peak tilt & Net: landed [\%] & Net: median peak tilt & Net: worst tilt & Net: peak rate & Net: mean iter. \\
+\midrule
+2 & 0 & 614754 & 100 & 38 & 89 & 3.9 & 1.3 \\
+5 & 0 & 211376 & 100 & 39 & 73 & 4.0 & 2.0 \\
+10 & 0 & 60 & 100 & 39 & 71 & 4.5 & 3.3 \\
+20 & 8 & 54 & 100 & 38 & 68 & 4.1 & 5.0 \\
+40 & 31 & 56 & 100 & 40 & 63 & 4.4 & 8.1 \\
+100 & 100 & 38 & 100 & 38 & 73 & 5.0 & 15.7 \\
+converged & 100 & 36 & 100 & 36 & 37 & 1.7 & 25.9 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{fig12_budget_curves.png}
+\caption{Landings completed and median peak tilt against the iteration budget, for the shifted start and the learned start.}
+\label{fig:budget}
+\end{figure}
+
+
+The truncated solutions are not exactly constraint-satisfying: with a small budget the peak tilt overshoots the 45 degree limit (worst landing 73 degrees at 5 iterations) and the peak body rate 4.0 rad/s against 2 rad/s. Only the converged solve keeps every limit (tilt 37 degrees, rate 1.7 rad/s), at a mean of 26 iterations against 17 for the shifted start. Tightening the limits with a budget-dependent back-off lowers the overshoot (Table \ref{tab:backoff}) but does not remove it. The learned warm start therefore converts a hard real-time requirement into a graceful trade-off between iterations and constraint overshoot, which a safety margin in the reference or a supervisory layer can absorb; it does not give a guarantee.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Effect of the limit back-off factor under an iteration budget (learned start).}\label{tab:backoff}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrr}
+\toprule
+Budget & Back-off & Landed [\%] & Position dev. [m] & Median tilt & Worst tilt & Peak rate \\
+\midrule
+2 & 0.7 & 100 & 0.034 & 38 & 89 & 3.9 \\
+2 & 0.5 & 96 & 0.050 & 34 & 66 & 3.6 \\
+2 & 0.4 & 94 & 0.040 & 33 & 63 & 3.7 \\
+5 & 0.7 & 100 & 0.036 & 39 & 73 & 4.0 \\
+5 & 0.5 & 100 & 0.038 & 32 & 62 & 4.1 \\
+5 & 0.4 & 98 & 0.050 & 32 & 59 & 4.4 \\
+10 & 0.7 & 100 & 0.035 & 39 & 71 & 4.5 \\
+10 & 0.5 & 100 & 0.037 & 33 & 75 & 3.9 \\
+10 & 0.4 & 100 & 0.053 & 31 & 60 & 4.0 \\
+20 & 0.7 & 100 & 0.038 & 38 & 68 & 4.1 \\
+20 & 0.5 & 100 & 0.038 & 32 & 55 & 4.1 \\
+20 & 0.4 & 100 & 0.051 & 28 & 56 & 4.8 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\subsection{Data Aggregation}
+
+
+A network trained only on converged landings sees states that the truncated controller never visits and vice versa. Following the dataset-aggregation method~\cite{ross2011}, two further rounds of data were collected by flying the learned controller with a small budget (20 and then 3 iterations) while the converged solver labelled every visited state, and the network was retrained on the union (1.15, 0.86 and 0.70 million samples). Figure \ref{fig:dagger} shows that the first round is what makes the 2 to 5 iteration regime work; the second round mainly widens the margin at larger budgets.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{fig14_dagger_rounds.png}
+\caption{Landings completed against the iteration budget as data from the learned controller is added.}
+\label{fig:dagger}
+\end{figure}
+
+
+\subsection{Cost on the Microcontrollers}
+
+
+The network is executed by the same C\texttt{++} solver on the target (the arithmetic agrees with the numpy implementation to $2\times10^{-6}$ over 400 steps), and its 138 thousand multiply-adds are included in the measurements. With a budget of three iterations the constrained controller takes 7.1 ms on average on the Cortex-M7 (worst 9 ms, lower bound), against 17 ms (157 ms worst) for the converged solve, and 39 ms on the Cortex-M4F against 261 ms. The network needs 553 kB of flash in single precision, which fits the 1 MB devices but not the STM32F103, where a 64-unit network (89 kB) works only from about 20 iterations upward and the controller remains far from real time anyway.
+
+
+\begin{table}[H]
+\centering\small
+\caption{Constrained controller on the FPU cores (ms per step, instruction counts at one instruction per cycle).}\label{tab:learned-time}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrr}
+\toprule
+Core & Controller & Mean & 99\% & Max & Within 100 ms [\%] \\
+\midrule
+Cortex-M4F & converged solve, shifted start & 261.0 & 1537.5 & 2061.9 & 50 \\
+Cortex-M4F & learned start, 2 iterations & 46.5 & 53.2 & 53.7 & 100 \\
+Cortex-M4F & learned start, 3 iterations & 39.4 & 82.3 & 82.8 & 100 \\
+Cortex-M4F & learned start, 5 iterations & 56.2 & 130.2 & 132.1 & 98 \\
+Cortex-M7 & converged solve, shifted start & 16.6 & 121.7 & 156.7 & 98 \\
+Cortex-M7 & learned start, 2 iterations & 8.0 & 8.6 & 8.7 & 100 \\
+Cortex-M7 & learned start, 3 iterations & 7.1 & 8.6 & 8.6 & 100 \\
+Cortex-M7 & learned start, 5 iterations & 8.5 & 11.3 & 11.6 & 100 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\subsection{Limitations}
+
+
+\begin{itemize}[itemsep=2pt]
+  \item All closed-loop results are software-in-the-loop on 200 landings; the learned controller was not run on a board, and the timings of the FPU cores are emulated instruction counts.
+  \item The truncated controller overshoots the state limits by a factor up to about 1.5 to 2 in the worst landings.
+  \item The network was trained for this scenario (wave model, reference generator, horizon) and has no guarantee outside the training distribution; the best-of-two selection protects against the case where the shifted solution is better.
+  \item Mean iterations at convergence are not reduced by the learned start; the benefit appears under a budget.
+\end{itemize}
+

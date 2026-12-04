@@ -1,0 +1,36 @@
+=== PIL host - board: COM3 @ 460800 baud ===
+    horizon N=14, request=747 B, response=27 B
+    step   0 mode=GET_ALTITUDE   solve= 2644.2 ms  iters=127
+    step  25 mode=APPROACH       solve=  256.1 ms  iters=15
+    step  50 mode=TRACKING       solve=  234.3 ms  iters=13
+    step  75 mode=TRACKING       solve=  281.0 ms  iters=11
+    step 100 mode=TRACKING       solve=  536.4 ms  iters=26
+    step 125 mode=TRACKING       solve=   63.8 ms  iters=1
+    step 150 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 175 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 200 mode=TRACKING       solve=   63.6 ms  iters=1
+    step 225 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 250 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 275 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 300 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 325 mode=TRACKING       solve=   63.6 ms  iters=1
+    step 350 mode=TRACKING       solve=   63.6 ms  iters=1
+    step 375 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 400 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 425 mode=TRACKING       solve=   63.8 ms  iters=1
+    step 450 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 475 mode=TRACKING       solve=   63.7 ms  iters=1
+    step 500 mode=TRACKING_STABLE solve=   63.7 ms  iters=1
+    step 525 mode=DESCENT        solve=  209.2 ms  iters=1
+    step 550 mode=DESCENT        solve=  209.2 ms  iters=1
+    step 575 mode=FLARE          solve=  212.2 ms  iters=1
+
+    landed          : 1
+    touchdown time  : 59.10 s
+    position dev    : 0.030 m
+    roll dev        : 0.03 deg
+    steps           : 591   (host wall 152.92 s)
+    active-set iters: mean 6.5, max 127
+    board solve time: mean 193505 us, max 2644183 us (worst = 2644.18 ms; 100 ms budget @ 10 Hz)
+
+RESULT: PASS - PIL loop closed and landed.

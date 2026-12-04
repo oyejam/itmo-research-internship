@@ -1,0 +1,1168 @@
+% ============================================================================
+%  Research Internship Thesis (Cumulative, Semesters I-III) - ITMO University
+%  Author: Oyetunde Jamiu Olaide (ID 520194)
+%  Supervisor: Prof. Sergey M. Vlasov
+%
+%  Compile:  pdflatex main  ->  pdflatex main   (run twice for TOC/refs)
+%  or upload the whole report/thesis/ folder to Overleaf and compile main.tex.
+%  All figures used are in report/thesis/figures/ (self-contained).
+% ============================================================================
+
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,bm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage{adjustbox}
+\usepackage{float}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc}
+
+\onehalfspacing
+\graphicspath{{figures/}}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=blue, urlcolor=blue}
+
+\definecolor{envblue}{RGB}{46,109,164}
+\definecolor{ctrlamber}{RGB}{201,123,58}
+\definecolor{plantteal}{RGB}{40,124,124}
+
+\newcommand{\R}{\mathbb{R}}
+\renewcommand{\bibname}{References}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\raggedright}{\chaptertitlename\ \thechapter}{20pt}{\Huge}
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}{\thesubsection}{1em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+
+\begin{document}
+
+% --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  -- TITLE PAGE
+\begin{center}
+    \thispagestyle{empty}
+    \IfFileExists{figures/ITMO IMAGE.png}{\includegraphics[width=0.9\linewidth]{ITMO IMAGE.png}\\[1cm]}{}
+    {\Large\textbf{ITMO University}}\\[0.4em]
+    {\Large\textbf{Faculty of Control Systems and Robotics}}\\[1em]
+    {\large Master's in Robotics and Artificial Intelligence}\\[2.2em]
+    {\large\textbf{Research Internship Thesis -- Cumulative (Semesters I--III)}}\\[2.2em]
+    {\color{blue}\LARGE\textbf{Model Predictive Control for Agile Landing of an
+    Unmanned Aerial Vehicle on a Moving Marine Platform: From Uncertainty-Aware
+    Theory to Embedded Processor-in-the-Loop Realisation}\par}
+    \vspace{1.5em}
+    {\large\itshape Uncertainty-Aware Formulation, a Faithful MATLAB/Simulink
+    Reproduction, and a Real-Time C\texttt{++} Deployment on a Low-Cost
+    Microcontroller\par}
+    \vspace{3em}
+    {\large\textbf{Student:}} {\large Oyetunde Jamiu Olaide}\\[0.5em]
+    {\large\textbf{Student ID:}} {\large 520194}\\[0.5em]
+    {\large\textbf{Supervisor:}} {\large Prof. Sergey M. Vlasov}\\[3em]
+    \vfill
+    {\large ITMO University, Saint Petersburg, Russia\par}
+    {\large \today\par}
+\end{center}
+\clearpage
+
+\pagenumbering{roman}
+
+% --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  --  -- - ABSTRACT
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+This thesis reports a three-semester research programme on model predictive
+control (MPC) for the autonomous landing of a multirotor unmanned aerial vehicle
+(UAV) on a moving marine platform, carried through from control-theoretic
+formulation to a real-time embedded deployment. The work is organised as a single
+line of enquiry with three complementary stages.
+
+The first stage develops an \emph{uncertainty-aware} MPC framework for constrained
+nonlinear UAV landing. Building on the established theory of constrained receding
+horizon control, it augments a nominal nonlinear MPC with tube-based robust
+constraint tightening so that state and input constraints are respected under
+bounded model error and disturbances, and it examines the resulting
+robustness--performance trade-off and real-time feasibility.
+
+The second stage is a faithful reverse-engineering reproduction of the agile
+UAV-on-boat landing method of Proch\'azka \emph{et al.} (2024). The twelve-state
+hover-linearised UAV model, an input-increment (delta-$u$) MPC with a
+\SI{2}{s}/20-step horizon, the time-varying penalisation with the
+\emph{Forcing Attitude Alignment} (FAA) function, a NAVIGATION/FOLLOW/LANDING
+mission state machine, and a Gerstner-wave deck predictor are implemented as a
+modular MATLAB/Simulink code base and validated against the paper's single-trial
+and Monte Carlo experiments.
+
+The third stage takes the reproduced controller from simulation to hardware. The
+paper's quadratic program is shown to be too large for a low-cost microcontroller,
+so it is reformulated as a condensed, box-constrained program solved by a
+warm-started active-set method, implemented in portable C\texttt{++}, and verified
+against a reference model to machine precision. Through a model-in-the-loop,
+software-in-the-loop, and processor-in-the-loop (PIL) progression, the controller
+is flown with an \mbox{STM32F103} microcontroller computing every MPC step; it
+reproduces the desktop landing accuracy (\SI{0.030}{m} touchdown deviation)
+exactly, and the measured per-step solve time quantifies the real-time envelope of
+the low-cost target.
+
+A Monte Carlo test of the embedded controller then shows that the condensed program,
+having dropped the state constraints, lets roll, pitch and speed leave the admissible
+envelope: it exceeds a limit in 100\,\% of 200 randomised landings and fails to land in
+2\,\%. The constraints are restored by a convex penalty solved by a line-searched Newton
+iteration, after which 100\,\% of the landings complete and 100\,\% stay inside every
+limit. The solver is made 7.4 times cheaper per step on average (2.1 times in the worst step) by an
+exact structured Hessian, factor updating and a shifted warm start. All three solvers
+are flown on the STM32F103: the typical step takes 1167\,ms for the original solver,
+64\,ms for the structured solver and 91\,ms for the constrained solver, against a
+budget of 100\,ms, and an emulator calibrated on the board reproduces the measured
+steps to within a few percent. For the Cortex-M4F and M7 cores, which were not
+available, the timing is measured on emulated cores. A neural warm start, trained on the laptop GPU and
+aggregated over closed-loop rollouts, lets the constrained controller complete
+100\,\% of the landings with only two solver iterations per step, which reduces the worst
+step on the Cortex-M7 from about 157\,ms to about 9\,ms. The thesis contributes an
+end-to-end, reproducible pipeline from robust MPC theory to a measured embedded
+realisation, together with a fully verified reference base.
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ============================================================================
+\chapter{Introduction}\label{ch:intro}
+% ============================================================================
+
+\section{Background and Motivation}
+Unmanned aerial vehicles are now routinely operated over water for marine wildlife
+monitoring, search and rescue, offshore inspection, and pollution detection.
+Because their endurance is limited, a carrier vessel, typically an unmanned surface
+vehicle (USV), transports, recharges, and recovers the UAV near the mission area.
+Recovering the UAV requires an autonomous landing on the USV deck, which is one of
+the most demanding manoeuvres in field robotics: the deck simultaneously surges,
+heaves, and tilts under wave action, while the UAV itself is an underactuated,
+input- and state-constrained nonlinear system. The probability of encountering
+waves of half a metre or more is high across most of the world's oceans, so robust
+landing on a moving, rocking deck is a practical requirement rather than an edge
+case~\cite{fossen2011}.
+
+Classical visual-servoing and PID landing schemes typically wait for a near-level
+deck before committing to touchdown, which wastes scarce flight time and fails when
+surge and sway are non-negligible~\cite{gupta2023,cho2022}. Model predictive
+control offers a principled alternative: it solves a constrained finite-horizon
+optimal-control problem at every sampling instant, so it can anticipate future
+deck motion, respect actuator and state limits, and trade off competing objectives
+explicitly~\cite{garcia1989,mayne2000}. Two questions then arise that structure the
+present research. First, how can an MPC landing controller be made robust to the
+model error and disturbance that are unavoidable in this setting? Second, once a
+high-performing formulation exists, can it actually be executed in real time on the
+kind of low-cost, resource-constrained hardware that small UAVs and educational or
+field platforms carry?
+
+\section{Research Programme}
+This thesis answers those questions in three stages, each corresponding to one
+semester of the internship and each building on the previous one.
+
+\begin{description}[leftmargin=1.4em,style=nextline]
+  \item[Semester~I -- Theory.] An uncertainty-aware MPC framework for constrained
+  nonlinear UAV landing is formulated, using robust (tube-based) constraint
+  tightening to guarantee constraint satisfaction under bounded uncertainty, and
+  its robustness--performance trade-off and real-time feasibility are studied in
+  simulation (Section~\ref{sec:uncertainty}).
+  \item[Semester~II -- Reproduction.] A state-of-the-art deterministic landing
+  method, the MPC-FAA trajectory generator of Proch\'azka \emph{et
+  al.}~\cite{prochazka2024}, is reconstructed exactly from its published
+  description and reproduced in MATLAB/Simulink
+  (Section~\ref{sec:reference}, Chapter~\ref{ch:setup} and Section~\ref{sec:repro-results}).
+  \item[Semester~III: Embedded realisation and real-time solving.] The reproduced
+  controller is reformulated for a microcontroller, implemented in portable
+  C\texttt{++}, and validated in a processor-in-the-loop configuration on a low-cost
+  STM32 (Sections~\ref{sec:embedded} and~\ref{sec:pil}). A Monte Carlo test then exposes
+  the missing state constraints, which are restored (Section~\ref{sec:constraints}); the
+  solver is re-engineered and timed on three microcontroller cores
+  (Section~\ref{sec:realtime}); and a learned warm start is trained and evaluated
+  (Section~\ref{sec:learned}).
+\end{description}
+
+The three stages form one narrative. The deterministic phase-scheduled controller
+of Semester~II can be read as a design in which conservative box constraints and
+the FAA schedule play the role that explicit constraint tightening plays in the
+robust framework of Semester~I; Semester~III then confronts that controller with
+the real-time computational limits that motivated the interest in efficient MPC in
+the first place.
+
+\section{Problem Statement}
+The overarching problem addressed by the thesis is:
+\begin{quote}
+to design, reproduce, and \emph{deploy} an MPC-based controller that lands a
+multirotor UAV precisely and quickly on a moving, wave-driven deck, such that (i)
+state and input constraints are respected under uncertainty, (ii) the control law
+matches a published, peer-reviewed benchmark, and (iii) the control law executes on
+low-cost embedded hardware, with the achievable real-time envelope measured rather
+than assumed.
+\end{quote}
+
+\section{Objectives}
+\begin{enumerate}[itemsep=2pt]
+  \item To formulate an uncertainty-aware MPC for constrained nonlinear UAV landing
+  and to characterise its robustness--performance trade-off
+  (Section~\ref{sec:uncertainty}).
+  \item To reconstruct, without paraphrasing the mathematics, the UAV/USV models
+  and the input-increment MPC-FAA formulation of the reference
+  paper~\cite{prochazka2024} (Section~\ref{sec:reference}).
+  \item To implement a clean, modular MATLAB/Simulink code base reproducing the
+  reference experiments, and to document and explain deviations from the reported
+  results
+  (Chapter~\ref{ch:setup} and Section~\ref{sec:repro-results}).
+  \item To reformulate the controller's optimisation for a microcontroller,
+  implement it in portable C\texttt{++}, and verify it against a reference model
+  (Sections~\ref{sec:embedded} and~\ref{sec:verification}).
+  \item To validate the embedded controller in a processor-in-the-loop
+  configuration on a physical STM32 target and to measure its real-time envelope
+  (Sections~\ref{sec:pil} and~\ref{sec:envelope}).
+  \item To test the embedded controller over randomised landings and to restore the
+  state constraints that the condensed program omits (Section~\ref{sec:constraints}).
+  \item To reduce the cost of the solver by exact structural changes and to measure its
+  timing on the board itself and on three emulated microcontroller cores, calibrated
+  against the board (Section~\ref{sec:realtime}).
+  \item To investigate whether a learned warm start can make the constrained solver
+  usable under a hard iteration budget (Section~\ref{sec:learned}).
+\end{enumerate}
+
+\section{Contributions}
+The principal contributions of the thesis are the following.
+\begin{itemize}[itemsep=2pt]
+  \item A consolidated uncertainty-aware MPC formulation for UAV landing that makes
+  the robustness--performance trade-off explicit through constraint tightening.
+  \item A faithful, modular, and openly organised MATLAB/Simulink reproduction of a
+  recent agile marine-landing MPC, with a quantitative comparison to the original
+  and a documented account of the deviations attributable to unpublished
+  components.
+  \item A demonstration that the reference method's quadratic program does not fit
+  a low-cost microcontroller, together with a condensed reformulation that does,
+  and a warm-started active-set solver implemented in portable C\texttt{++}.
+  \item A processor-in-the-loop validation on a physical STM32F103 in which the
+  microcontroller flies the full landing with the same accuracy as the desktop
+  model, and a measurement of the achievable per-step solve time that quantifies
+  the real-time envelope of the target and identifies the dominant computational
+  bottleneck.
+  \item The identification, by Monte Carlo testing, that the condensed embedded program
+  omits the state constraints and lets tilt, speed and body rates leave the admissible
+  envelope, and a penalty-based remedy that restores them at embedded cost.
+  \item An exact structural reformulation of the solver (affine Hessian, factor updating and
+  reuse, shifted warm start) that lowers the operation count per step by a factor of
+  7.4 on average, with its timing measured on the STM32F103 for all three solvers
+  and on three emulated cores whose time scale is calibrated against the board, and an
+  emulator that reproduces the measured step times of the board to within a few percent.
+  \item A neural warm start trained on GPU-generated data and aggregated over closed-loop
+  rollouts, evaluated under an iteration budget, together with an account of the
+  approaches that did not reduce the iteration count.
+  \item A fully verified reference base: every citation used in this thesis was
+  checked against publisher records and DOI resolvers, and prior bibliographic
+  errors were corrected.
+\end{itemize}
+
+\section{Thesis Organisation}
+Chapter~\ref{ch:review} reviews the literature and presents the uncertainty-aware MPC
+framework of Semester~I (Section~\ref{sec:uncertainty}) as the theoretical background.
+Chapter~\ref{ch:method} presents the methods: the mathematical formulation of the
+reference method (Section~\ref{sec:reference}) and its reformulation for a
+microcontroller (Section~\ref{sec:embedded}). Chapter~\ref{ch:setup} describes the
+implementation and the experimental setup. Chapter~\ref{ch:results} reports and discusses
+the results: the reproduction of the reference method, the processor-in-the-loop
+validation on hardware, the restoration of the state constraints, the re-engineered
+solver with its timing on three microcontroller cores, and the learned warm start.
+Chapter~\ref{ch:conclusion} concludes and outlines future work.
+
+% ============================================================================
+\chapter{Literature Review and Theoretical Background}\label{ch:review}
+% ============================================================================
+This chapter consolidates and extends the literature reviews of the earlier stages
+of the project. Works marked as foundational are classical references that remain
+widely cited; all other cited works were published within the last decade and were
+individually verified to exist and to be retrievable during this study. The chapter closes
+with the uncertainty-aware MPC framework of the first stage (Section~\ref{sec:uncertainty}),
+which is the theoretical background of the thesis.
+\section{MPC for Constrained Systems}
+Model predictive control became the dominant advanced-control paradigm precisely
+because it handles state and input constraints directly within an online
+optimisation~\cite{garcia1989}. The stability and optimality theory for constrained
+MPC was consolidated by Mayne \emph{et al.}~\cite{mayne2000}, who established the
+roles of terminal cost and terminal constraint sets in guaranteeing recursive
+feasibility, concepts that underpin every subsequent receding-horizon design,
+including those in this thesis.
+
+\section{Robust and Uncertainty-Aware MPC}
+When the plant is uncertain, robust formulations tighten the nominal constraints so
+that the realised trajectory satisfies the original constraints for all admissible
+disturbances. Tube-based MPC keeps the true state within a bounded ``tube'' around a
+nominal trajectory by combining a nominal optimisation with an ancillary feedback
+law; computationally efficient realisations for uncertain nonlinear systems were
+given by K\"ohler \emph{et al.}~\cite{kohler2021}. These ideas form the
+theoretical basis of Section~\ref{sec:uncertainty} and frame the reference method of
+Section~\ref{sec:reference}, which uses a linear MPC for real-time tractability while
+implicitly reserving constraint margin through conservative box limits and
+phase-dependent weighting.
+
+\section{Quadrotor Modelling and Control}
+The UAV side of the problem builds on well-established multirotor models. Raffo
+\emph{et al.}~\cite{raffo2010} combined a predictive outer loop with a nonlinear
+$\mathcal{H}_\infty$ inner loop for quadrotor path following, while Lee \emph{et
+al.}~\cite{lee2010} developed a coordinate-free geometric controller on $SE(3)$
+that avoids attitude singularities. Mellinger and Kumar~\cite{mellinger2011}
+introduced minimum-snap trajectory generation exploiting differential flatness,
+which remains the standard reference for aggressive quadrotor trajectories. Ru and
+Subbarao~\cite{ru2017} demonstrated nonlinear MPC for UAVs using a
+state-dependent-coefficient formulation with input and state constraints. The
+reference method adopts the standard hover-linearised multirotor model, trading
+global validity for the linear structure that makes real-time MPC feasible on
+onboard hardware.
+
+\section{Autonomous Landing on Marine and Moving Platforms}
+Landing on a marine vessel has been approached through vision, ranging, and
+prediction. Vision-based methods use AprilTag fiducials~\cite{olson2011,wang2016}
+for relative pose, but image-based visual servoing assumes small attitude changes
+and degrades when the deck tilts strongly~\cite{cho2022}. LiDAR-based schemes
+estimate ship motion and predict quiescent periods using signal-prediction or
+active-heave-compensation algorithms~\cite{abujoub2018}. The closest
+state-of-the-art comparator, Gupta \emph{et al.}~\cite{gupta2023}, decomposes the
+oscillatory deck motion online and lands during near-zero tilt without
+inter-vehicle communication; it is the baseline that the reference
+method~\cite{prochazka2024} improves on by roughly $3.5\times$ in position accuracy
+and $2\times$ in landing speed. Learning-augmented and distributed variants
+continue to appear, for example the online-learning distributed MPC of Stephenson
+\emph{et al.}~\cite{stephenson2024} and manipulator-assisted capture
+systems~\cite{xu2024}. A recent comprehensive review of MPC for UAV
+landing~\cite{panjavarnam2025} situates these works and confirms that dynamic,
+phase-dependent penalisation of individual deck states during touchdown, the
+contribution of~\cite{prochazka2024}, was previously absent from the literature.
+
+\section{USV Modelling, Wave Prediction, and Estimation}
+Accurate landing requires accurate prediction of the deck. The reference paper
+models the USV with Fossen's standard 6-DOF marine-craft dynamics~\cite{fossen2011}
+augmented with a wave model, and estimates and predicts the deck state with a
+Kalman filter~\cite{kalman1960} fusing GNSS, IMU, AprilTag, and the ultraviolet
+relative-localisation system UVDAR~\cite{walter2019}; the full estimator is
+detailed in the companion paper of Nov\'ak \emph{et al.}~\cite{novak2025}. The
+water surface is rendered as a sum of Gerstner (trochoidal) waves~\cite{tessendorf2001}
+inside the MRS Gazebo/VRX maritime simulator~\cite{bingham2019,baca2021,hert2023}.
+Because the identified hydrodynamic matrices and the estimator are not published
+numerically, the reproduction (Chapter~\ref{ch:setup}) substitutes a compact
+analytical Gerstner-wave deck predictor set to the paper's Moderate-sea values.
+
+\section{Embedded and Real-Time MPC}
+Executing MPC online reduces to solving a quadratic program (QP) at every sampling
+instant, so the practicality of embedded MPC rests on efficient QP solvers.
+Active-set methods, whose numerically stable dual form was established by Goldfarb
+and Idnani~\cite{goldfarb1983}, solve a sequence of equality-constrained
+sub-problems and warm-start effectively between sampling instants; first-order
+operator-splitting solvers such as OSQP~\cite{osqp2020} trade per-iteration cost
+for a simpler iteration and are widely used for embedded control. For small state
+dimensions the optimiser can even be pre-computed offline as an explicit
+piecewise-affine law~\cite{bemporad2002}. These techniques, together with the
+condensed (input-only) QP construction, are the tools used in
+Section~\ref{sec:embedded} to fit the reference controller onto a microcontroller.
+
+\section{Uncertainty-Aware MPC for Constrained Nonlinear Landing}\label{sec:uncertainty}
+This section summarises the framework developed in the first stage of the project.
+Its purpose is to make constraint satisfaction robust to the bounded model error
+and disturbance that are unavoidable in UAV landing, and to expose the trade-off
+between that robustness and closed-loop performance.
+
+\subsection{Nominal Nonlinear MPC}
+Let the UAV be modelled in discrete time as
+\begin{equation}\label{eq:unc-sys}
+  \bm{x}_{k+1} = \bm{f}(\bm{x}_k,\bm{u}_k),\qquad
+  \bm{x}_k\in\mathcal{X},\ \bm{u}_k\in\mathcal{U},
+\end{equation}
+with state $\bm{x}$, input $\bm{u}$, and closed convex constraint sets
+$\mathcal{X},\mathcal{U}$. The nominal MPC solves, at each instant, the
+finite-horizon optimal-control problem
+\begin{equation}\label{eq:unc-nmpc}
+  \min_{\bm{u}_{0:N-1}}\ V_f(\bm{x}_N) + \sum_{k=0}^{N-1}\ell(\bm{x}_k,\bm{u}_k)
+  \quad\text{s.t.}\quad \eqref{eq:unc-sys},\ \bm{x}_0=\bm{x}(t),\ \bm{x}_N\in\mathcal{X}_f,
+\end{equation}
+with stage cost $\ell$, terminal cost $V_f$, and terminal set $\mathcal{X}_f$. The
+terminal ingredients are chosen so that recursive feasibility and stability follow
+from the standard arguments of Mayne \emph{et al.}~\cite{mayne2000}.
+
+\subsection{Structured Uncertainty and Error Dynamics}
+The true plant is written as the nominal model plus a bounded disturbance,
+\begin{equation}\label{eq:unc-true}
+  \bm{x}_{k+1} = \bm{f}(\bm{x}_k,\bm{u}_k) + \bm{w}_k,\qquad \bm{w}_k\in\mathcal{W},
+\end{equation}
+where $\mathcal{W}$ is a compact set that captures unmodelled aerodynamics, wind,
+and estimation error. Under an ancillary feedback law
+$\bm{u}_k=\bm{u}^{\mathrm{nom}}_k + \bm{K}(\bm{x}_k-\bm{x}^{\mathrm{nom}}_k)$, the
+deviation $\bm{e}_k=\bm{x}_k-\bm{x}^{\mathrm{nom}}_k$ obeys, to first order,
+$\bm{e}_{k+1}=(\bm{A}+\bm{B}\bm{K})\bm{e}_k+\bm{w}_k$, which is contained in a
+robust positively invariant ``tube'' $\mathcal{E}$ provided $\bm{A}+\bm{B}\bm{K}$ is
+stable and $\mathcal{W}$ is bounded.
+
+\subsection{Robust Constraint Tightening}
+The nominal trajectory is then required to satisfy \emph{tightened} constraints so
+that the true trajectory, which lies within $\mathcal{E}$ of the nominal one,
+satisfies the original constraints:
+\begin{equation}\label{eq:unc-tighten}
+  \bm{x}^{\mathrm{nom}}_k\in\mathcal{X}\ominus\mathcal{E},\qquad
+  \bm{u}^{\mathrm{nom}}_k\in\mathcal{U}\ominus\bm{K}\mathcal{E},
+\end{equation}
+where $\ominus$ denotes the Pontryagin set difference. This tube-based
+construction~\cite{kohler2021} guarantees that state and input limits hold for all
+admissible disturbances. The size of $\mathcal{E}$, and therefore the amount of
+tightening, is governed by the uncertainty bound $\mathcal{W}$ and the ancillary
+gain $\bm{K}$; the terminal set is tightened consistently to preserve recursive
+feasibility.
+
+\subsection{Real-Time Feasibility and the Robustness--Performance Trade-off}
+Because \eqref{eq:unc-nmpc} with the tightened constraints \eqref{eq:unc-tighten}
+is solved online, its computational cost and conditioning matter. Two findings from
+the simulation study of this stage are carried forward into the rest of the thesis.
+First, robust constraint tightening reliably prevents constraint violations under
+disturbance, but at the cost of \emph{conservatism}: larger assumed uncertainty
+shrinks the feasible set and yields slower, more cautious landings. The
+robustness--performance balance is therefore a design choice, tuned through the
+assumed disturbance bound. Second, real-time feasibility is set by the online QP:
+the horizon length and the solver together determine whether the control law can be
+evaluated within the sampling period, a concern that becomes decisive once the
+controller is moved onto embedded hardware in Section~\ref{sec:embedded}. The
+deterministic reference method reproduced next can be viewed through this lens: its
+conservative box limits and its phase-dependent FAA weighting act as a pragmatic,
+schedule-based counterpart to explicit constraint tightening.
+
+% ============================================================================
+\chapter{Methodology}\label{ch:method}
+% ============================================================================
+This chapter presents the methods of the thesis. Section~\ref{sec:reference} reproduces the
+mathematical formulation of the reference method of~\cite{prochazka2024}, and
+Section~\ref{sec:embedded} reformulates its optimisation so that it can run on a low-cost
+microcontroller. The constraint-handling, solver and learning methods that were developed
+after the first embedded results are introduced together with their evaluation in
+Chapter~\ref{ch:results}.
+
+\section{Reference Method: System Model and MPC-FAA Formulation}\label{sec:reference}
+This section reproduces the mathematical formulation of the reference
+method~\cite{prochazka2024} faithfully; equation numbers in parentheses refer to
+the original paper. The frames are the local East--North--Up inertial frame
+$\mathcal{W}$, the UAV body frame $\mathcal{C}$, and the USV body frame
+$\mathcal{B}$.
+
+\subsection{USV Model}
+The USV is described by Fossen's 6-DOF model augmented with wave states, used
+\emph{only} for onboard estimation and prediction (original Eqs.~1--3):
+\begin{equation}\label{eq:usv}
+\begin{aligned}
+\dot{\bm{\eta}}_L &= \bm{\nu}, \\
+\dot{\bm{\nu}} &= -\bm{M}^{-1}\!\left(\bm{D}\bm{\nu} + \bm{G}\bm{\eta}_L\right) + \bm{C}_{\mathrm{wave},\nu}\,\bm{x}_{\mathrm{wave},\nu}, \\
+\dot{\bm{x}}_{\mathrm{wave},\nu} &= \bm{A}_{\mathrm{wave},\nu}\,\bm{x}_{\mathrm{wave},\nu},
+\end{aligned}
+\end{equation}
+where $\bm{\eta}_L$ stacks position and orientation in the vessel-parallel
+coordinate system, $\bm{\nu}$ stacks the linear and angular velocities, $\bm{G}$
+collects gravitational/buoyancy forces, $\bm{D}$ is damping, and
+$\bm{M}=\bm{M}_{RB}+\bm{M}_A$ is the sum of rigid-body and added-mass inertia. The
+predicted deck states supplied to the trajectory generator are position, attitude,
+linear velocity, and Euler rates of the deck.
+
+\subsection{UAV Nonlinear Model and Hover Linearisation}
+The UAV is a rigid body with generalised position
+$\bm{\eta}_c=[\hat{c}_x,\hat{c}_y,\hat{c}_z,\phi_c,\theta_c,\psi_c]^\top$ and
+velocity $\bm{\upsilon}_c=[v_x,v_y,v_z,v_\phi,v_\theta,v_\psi]^\top$, with Euler
+angles in the intrinsic $zyx$ convention. The translational dynamics are (6)--(8)
+\begin{equation}
+\ddot{\bm{\eta}}_{pc} = -g\,\hat{\bm{e}}_3 + \bm{R}^{w}_{c}\,\frac{\bm{T}_C}{m},\qquad
+\bm{T}_C = \Big[\,0,\ 0,\ k_T\textstyle\sum_{i=1}^{4}\omega_i^2\,\Big]^\top,
+\end{equation}
+with gravity $g$, mass $m$, lift constant $k_T$, rotor speeds $\omega_i$, and
+body-to-world rotation $\bm{R}^{w}_{c}$; the angular dynamics (9)--(10) use inertia
+$\bm{I}_c=\mathrm{diag}(I_{xx},I_{yy},I_{zz})$ and rotor torque $\bm{\tau}_C$.
+Taking hover as the equilibrium, the equations linearise to the sparse form (12)
+\begin{equation}\label{eq:lin}
+\dot{\bm{x}} = \bm{A}_c\bm{x} + \bm{B}_c\,[\omega_1^2,\omega_2^2,\omega_3^2,\omega_4^2]^\top,
+\end{equation}
+with input matrix (19)
+\begin{equation}\label{eq:Bp}
+\bm{B}_p =
+\begin{bmatrix}
+\tfrac{k_T}{m} & \tfrac{k_T}{m} & \tfrac{k_T}{m} & \tfrac{k_T}{m}\\[3pt]
+-\tfrac{k_Tl}{I_{xx}} & -\tfrac{k_Tl}{I_{xx}} & \tfrac{k_Tl}{I_{xx}} & \tfrac{k_Tl}{I_{xx}}\\[3pt]
+-\tfrac{k_Tl}{I_{yy}} & \tfrac{k_Tl}{I_{yy}} & \tfrac{k_Tl}{I_{yy}} & -\tfrac{k_Tl}{I_{yy}}\\[3pt]
+-\tfrac{b}{I_{zz}} & \tfrac{b}{I_{zz}} & -\tfrac{b}{I_{zz}} & \tfrac{b}{I_{zz}}
+\end{bmatrix},
+\end{equation}
+for a symmetric X-configuration of arm length $l$ and motor-drag constant $b$, with
+hover rotor speeds satisfying $k_T\sum_i\omega_{hi}^2 = mg$ (20). The model is
+discretised at sampling time $T_s$ to $\bm{x}_{k+1}=\bm{A}\bm{x}_k+\bm{B}\bm{u}_k$
+with
+\begin{equation}
+\begin{aligned}
+  \bm{x} &= [\,x,y,z,\phi,\theta,\psi,v_x,v_y,v_z,v_\phi,v_\theta,v_\psi\,]^\top,\\
+  \bm{u} &= [\,\omega_1^2,\omega_2^2,\omega_3^2,\omega_4^2\,]^\top.
+\end{aligned}
+\end{equation}
+
+\subsection{Tracking MPC and the Input-Increment Reformulation}
+The tracking-form objective is (21)
+\begin{equation}\label{eq:cost}
+\min_{\bm{e},\bm{u}}\ \tfrac{1}{2}\bm{e}_{[t+N]}^\top \bm{P}\,\bm{e}_{[t+N]}
++ \tfrac{1}{2}\sum_{k=1}^{N-1}\big(\bm{e}_{[t+k]}^\top \bm{Q}\,\bm{e}_{[t+k]}
++ \bm{u}_{[t+k]}^\top \bm{R}\,\bm{u}_{[t+k]}\big),
+\end{equation}
+subject to the dynamics and to box constraints
+$\bm{x}_{\min}\le\bm{x}_{[t+k]}\le\bm{x}_{\max}$,
+$\bm{u}_{\min}\le\bm{u}_{[t+k]}\le\bm{u}_{\max}$, where
+$\bm{e}_{[t+k]}=\bm{r}_{[t+k]}-\bm{y}_{[t+k]}$ is the tracking error between the
+predicted deck reference $\bm{r}$ and the UAV output $\bm{y}$, and $\bm{Q}$ is made
+time varying, $\bm{Q}_{[t]}$, to prioritise different states by flight phase.
+Because hovering requires non-zero thrust, penalising $\bm{u}$ directly biases the
+solution; the paper therefore penalises the input increment
+$\Delta\bm{u}_{[t]}=\bm{u}_{[t]}-\bm{u}_{[t-1]}$ (26) and augments the state with
+$\bm{u}_{[t-1]}$ (27)--(28)
+\begin{equation}
+\bm{A}_a=\begin{bmatrix}\bm{A}&\bm{B}\\\bm{0}&\bm{I}\end{bmatrix},\quad
+\bm{B}_a=\begin{bmatrix}\bm{B}\\\bm{I}\end{bmatrix},\quad
+\bm{C}_a=[\,\bm{C}\ \ \bm{0}\,].
+\end{equation}
+Eliminating the states over the horizon yields the condensed quadratic program (29)
+\begin{equation}\label{eq:qp}
+\min_{\Delta\bm{u}}\ \tfrac{1}{2}\Delta\bm{u}^\top\big(\bar{\bm{C}}_a^\top\bar{\bm{Q}}_{[t]}\bar{\bm{C}}_a + \bar{\bm{R}}\big)\Delta\bm{u}
++ \bm{f}(\bm{x}_{[t]},\bm{u}_{[t-1]},\bm{r}_{[t]},\bm{Q}_{[t]})^\top\Delta\bm{u},
+\end{equation}
+with $\bar{\bm{C}}_a$ the stacked prediction matrix of the augmented model, subject
+to sequential-form state constraints (30) and slew-rate constraints (31)--(32),
+$\Delta\bm{u}_{\min}\le\Delta\bm{u}_{[t]}\le\Delta\bm{u}_{\max}$. This condensed QP
+in the increment $\Delta\bm{u}$ is the object that is reproduced in
+Chapters~\ref{ch:setup} and~\ref{ch:results} and re-solved on a microcontroller in
+Section~\ref{sec:embedded}.
+
+\subsection{Mission State Machine, Forcing Attitude Alignment, and Waves}
+A finite state machine (Figure~\ref{fig:statemachine}) segments the mission into
+three phases and selects the reference handed to the MPC. During NAVIGATION a point
+reference at approach altitude is used; during FOLLOW the predicted deck velocity is
+added; during DESCENT the vertical reference holds a constant relative approach
+speed; and during FLARE the predicted position, velocity, attitude, and Euler rates
+of the deck are all supplied. Tracking every deck state does not by itself
+guarantee a level touchdown, because horizontal acceleration is produced by
+tilting, coupling roll/pitch into the tracked position. The paper resolves this by
+scaling selected entries of $\bm{Q}_{[t]}$ with the exponential Forcing Attitude
+Alignment function (33)
+\begin{equation}\label{eq:faa}
+f(v_d) = 1 + \frac{\alpha}{e^{\beta v_d}},
+\end{equation}
+where $v_d$ is the vertical UAV--deck distance; as $v_d\to0$ the roll/pitch (and
+$z$, $v_z$) weights grow, prioritising attitude synchronisation during the flare.
+The water surface is the sum of $N_w=3$ Gerstner waves (34)--(35) with amplitude
+$A_i$, angular frequency $\omega_{wi}$, steepness $q_i$, and random phase $\phi_i$;
+non-breaking waves are limited to an inclination of about \SI{25}{\degree}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.4mm]},
+  st/.style={rectangle, rounded corners=2pt, draw, semithick, fill=gray!6,
+             align=center, text width=40mm, minimum height=8mm, inner sep=3pt},
+  cond/.style={font=\footnotesize\itshape, fill=white, inner sep=1.5pt}]
+  \node[st] (ga) {GET\_ALTITUDE};
+  \node[st, below=7mm of ga] (ap) {APPROACH};
+  \node[st, below=12mm of ap] (tr) {TRACKING};
+  \node[st, below=7mm of tr] (ts) {TRACKING\_STABLE};
+  \node[st, below=12mm of ts] (de) {DESCENT};
+  \node[st, below=7mm of de] (fl) {FLARE};
+  \node[st, below=7mm of fl] (la) {LANDED};
+  \draw[->,semithick] (ga) -- node[cond,right]{$|z-h_a|<0.6$~m} (ap);
+  \draw[->,semithick] (ap) -- node[cond,right]{visual contact} (tr);
+  \draw[->,semithick] (tr) -- node[cond,right]{aligned at $h_t$} (ts);
+  \draw[->,semithick] (ts) -- node[cond,right]{stable and centred} (de);
+  \draw[->,semithick] (de) -- node[cond,right]{$d<$ flare height} (fl);
+  \draw[->,semithick] (fl) -- node[cond,right]{touchdown} (la);
+  \begin{scope}[on background layer]
+    \node[fit=(ga)(ap), draw=envblue, fill=envblue!8, rounded corners, inner sep=3mm,
+          label={[envblue,font=\bfseries\footnotesize]left:NAVIGATION}] {};
+    \node[fit=(tr)(ts), draw=ctrlamber, fill=ctrlamber!8, rounded corners, inner sep=3mm,
+          label={[ctrlamber,font=\bfseries\footnotesize]left:FOLLOW}] {};
+    \node[fit=(de)(fl)(la), draw=plantteal, fill=plantteal!8, rounded corners, inner sep=3mm,
+          label={[plantteal,font=\bfseries\footnotesize]left:LANDING}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Mission state machine reproduced from the reference paper (cf.\ Fig.~3
+therein), grouped into NAVIGATION, FOLLOW, and LANDING phases; forward transitions
+are labelled with their triggering conditions.}
+\label{fig:statemachine}
+\end{figure}
+
+\section{Embedded Reformulation for the Microcontroller}\label{sec:embedded}
+The reproduction of Chapter~\ref{ch:setup} runs the controller in a desktop
+environment with abundant memory and floating-point throughput. This section takes
+the same controller to a low-cost microcontroller. The target is an STM32F103ZET6 (ARM
+Cortex-M3 at \SI{72}{MHz}, \SI{512}{kB} flash, \SI{64}{kB} RAM, no hardware floating-point
+unit), a representative low-cost embedded platform.
+\subsection{Motivation: The Paper's QP Does Not Fit}
+Solving the controller online means solving the quadratic program~\eqref{eq:qp} at
+every sampling instant. In the reference formulation the horizon is $N=20$ with
+twelve states and four inputs, and the state constraints are softened with one slack
+variable per predicted state, so the decision vector has $20\times4+20\times12=320$
+entries and the Hessian is $320\times320$. In single precision this Hessian alone
+occupies about \SI{400}{kB}, roughly six times the \SI{64}{kB} RAM of the target
+(Figure~\ref{fig:sizing}). The published \SI{50}{Hz} real-time claim was obtained on
+a full onboard computer; on a low-cost microcontroller the problem must first be
+made to fit at all.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{fig6_qp_sizing.png}
+\caption{Memory required by the controller's Hessian/solver against the target's
+\SI{64}{kB} RAM. The paper-scale soft-constrained program is far too large; the
+condensed reformulation fits.}
+\label{fig:sizing}
+\end{figure}
+
+\subsection{Condensed Reformulation}
+The problem is reformulated so that the only decision variable is the input
+increment $\Delta\bm{u}$ over the horizon. The per-state soft-constraint slack
+variables are removed: the state limits are not enforced in the online program (Section~\ref{sec:constraints}
+shows that this omission is not harmless and repairs it), and the input-magnitude limit
+is enforced by clamping the applied input after the solve, so the online program reduces to the pure box-constrained quadratic
+program
+\begin{equation}\label{eq:emb-qp}
+\min_{\Delta\bm{u}}\ \tfrac{1}{2}\Delta\bm{u}^\top\bm{H}\,\Delta\bm{u}
++ \bm{f}^\top\Delta\bm{u}
+\quad\text{s.t.}\quad
+|\Delta\bm{u}_i|\le\Delta u_{\max},
+\end{equation}
+with $\bm{H}=\bar{\bm{C}}_a^\top\bar{\bm{Q}}_{[t]}\bar{\bm{C}}_a+\bar{\bm{R}}$. This
+removes the slack block that dominated the memory, and it makes the constraint set a
+simple box. The constant prediction matrices are pre-computed and stored in flash so
+that only the $N\!\cdot\!n_u \times N\!\cdot\!n_u$ Hessian occupies RAM.
+
+\subsection{Solver}
+The box-constrained program~\eqref{eq:emb-qp} is solved by a primal active-set
+method: at each iteration the equality-constrained sub-problem on the free variables
+is solved by an in-place Cholesky factorisation, a variable that reaches its bound
+is added to the working set, and a bound whose optimality multiplier has the wrong
+sign is released, following the classical active-set construction whose numerically
+stable form is due to Goldfarb and Idnani~\cite{goldfarb1983}. The solver
+\emph{warm-starts} from the previous sampling instant's active set; because the
+active set changes little between consecutive \SI{100}{ms} steps, this reduces the
+per-step iteration count by more than an order of magnitude. The factorisation is
+carried out in double precision: on the Cortex-M3 both single- and double-precision
+arithmetic are emulated in software at comparable cost, and double precision avoids a
+single-precision breakdown of the Cholesky factorisation on the stiff Hessian, whose
+condition number reaches roughly $10^7$.
+\subsection{Horizon Selection for the Target}
+The memory of the double-precision solver is dominated by two $N\!\cdot\!n_u \times
+N\!\cdot\!n_u$ matrices (the Hessian and the Cholesky working block). Sweeping the
+horizon against the \SI{64}{kB} budget and against landing quality
+(Figure~\ref{fig:horizon}) shows that below $N=12$ the one-second preview is too
+short and the closed loop diverges, whereas $N\ge16$ exceeds the available RAM. The
+horizon $N=14$ (a \SI{1.4}{s} preview, \SI{54.7}{kB} of solver RAM) is the largest
+that fits with stack headroom and still lands cleanly, and it is adopted for the
+embedded target; the desktop reproduction retains $N=20$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{fig4_horizon_ram.png}
+\caption{Solver RAM and landing accuracy against horizon $N$. The chosen $N=14$ is
+the largest horizon that fits the \SI{64}{kB} RAM with stack margin while landing
+accurately.}
+\label{fig:horizon}
+\end{figure}
+
+% ============================================================================
+\chapter{Implementation and Experimental Setup}\label{ch:setup}
+% ============================================================================
+This chapter describes how the methods of Chapter~\ref{ch:method} were implemented and how they
+were tested: the MATLAB/Simulink code base of the reproduction, the experimental settings,
+and the verification procedure of the embedded controller.
+\section{Code Organisation}\label{sec:code}
+The reproduction is implemented in MATLAB (tested against R2021a) with a Simulink
+harness. Each mathematical object of Section~\ref{sec:reference} maps to one source
+file (Table~\ref{tab:files}); the single entry point \texttt{run\_all.m} reproduces
+both experiments and writes all figures and logs to \texttt{results/}. The
+closed-loop pipeline (Figure~\ref{fig:workflow}) connects the Gerstner USV model
+and deck predictor, the mission state machine and FAA-weighted reference generator,
+the input-increment MPC, and the hover-linearised UAV model.
+
+\begin{table}[H]
+\centering
+\caption{Mapping between source files and the formulation of Section~\ref{sec:reference}.}
+\label{tab:files}
+\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{>{\ttfamily\raggedright\arraybackslash}p{0.42\linewidth}
+                >{\raggedright\arraybackslash}p{0.50\linewidth}}
+\toprule
+\normalfont File (\texttt{src/}) & \normalfont Role \\
+\midrule
+initialize\_paper\_parameters.m & Table~3/Table~4 parameters, constraints, waves. \\
+build\_uav\_linear\_model.m      & Hover-linearised $\bm{A}_c,\bm{B}_c$, Eq.~\eqref{eq:lin}--\eqref{eq:Bp}. \\
+discretize\_uav\_model.m         & Zero-order-hold discretisation to $\bm{A},\bm{B}$. \\
+build\_prediction\_matrices.m   & Augmented model and stacked prediction matrices. \\
+gerstner\_usv\_motion.m         & Deck pose/velocity/Euler-rate truth. \\
+generate\_usv\_prediction.m     & Predicted deck states over the horizon. \\
+uav\_landing\_state\_machine.m   & NAVIGATION/FOLLOW/LANDING logic. \\
+create\_reference\_trajectory.m & Phase-dependent full-state reference. \\
+faa\_weight\_matrix.m           & Time-varying $\bm{Q}_{[t]}$ with FAA, Eq.~\eqref{eq:faa}. \\
+solve\_mpc\_qp.m                & Condensed QP~\eqref{eq:qp} with constraints. \\
+simulate\_landing\_trial.m      & Closed-loop rollout and touchdown metrics. \\
+run\_all.m                      & Single trial + 100-run Monte Carlo driver. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.4mm]},
+  block/.style={rectangle, rounded corners=2pt, draw, semithick,
+                align=center, text width=32mm, minimum height=11mm, inner sep=3pt},
+  env/.style={block, draw=envblue, fill=envblue!10},
+  ctrl/.style={block, draw=ctrlamber, fill=ctrlamber!12},
+  plant/.style={block, draw=plantteal, fill=plantteal!10},
+  sig/.style={font=\footnotesize\itshape, inner sep=1.5pt}]
+  \node[env] (usv) {USV $+$ waves\\{\scriptsize 3-component Gerstner}};
+  \node[env,  below=8mm of usv]  (pred) {Deck-state predictor\\{\scriptsize $N$-step horizon}};
+  \node[ctrl, right=11mm of pred] (sm)  {Mission state machine};
+  \node[ctrl, right=11mm of sm]   (ref) {Reference $+$ FAA\\{\scriptsize $\bm{Q}(t)$}};
+  \node[ctrl, below=10mm of ref]  (mpc) {MPC QP solver\\{\scriptsize $\Delta\bm{u}$}};
+  \node[plant, below=10mm of pred] (uav) {UAV 12-state model\\{\scriptsize hover-linearised}};
+  \draw[->,semithick] (usv) -- node[sig,right]{deck truth} (pred);
+  \draw[->,semithick] (pred) -- node[sig,above]{deck} (sm);
+  \draw[->,semithick] (sm) -- node[sig,above]{mode} (ref);
+  \draw[->,semithick] (ref) -- node[sig,right]{$\bm{r},\,\bm{Q}(t)$} (mpc);
+  \draw[->,semithick] (mpc) -- node[sig,above]{$\Delta\bm{u}\to\bm{u}$} (uav);
+  \draw[->,semithick] (uav) -- node[sig,left]{state $\bm{x}$} (pred);
+\end{tikzpicture}
+\caption{Closed-loop MPC--FAA landing pipeline implemented in the reproduction.}
+\label{fig:workflow}
+\end{figure}
+
+\section{Parameters and Experimental Setup}\label{sec:params}
+Tables~\ref{tab:t3} and~\ref{tab:t4} list the reproduced settings, taken from
+Tables~3 and~4 of~\cite{prochazka2024}; the UAV physical constants are those of the
+\SI{3.5}{kg}, \SI{0.325}{m}-arm multirotor of the paper's Section~5.1. Two
+experiments are reproduced for the Moderate-sea, current-carried USV case: a single
+highlighted landing trial, and a 100-run Monte Carlo with a randomised initial UAV
+pose at least \SI{40}{m} from the USV. The Gerstner predictor uses a peak amplitude
+of \SI{0.5}{m} and a main period of \SI{5}{s}, matching the paper's Moderate-sea
+description.
+
+\begin{table}[H]
+\centering
+\caption{State-machine settings (Table~3 in~\cite{prochazka2024}) and horizon.}
+\label{tab:t3}
+\begin{tabular}{lll}
+\toprule
+Symbol & Value & Description \\
+\midrule
+$h_a$ & \SI{15}{m} & approach altitude\\
+$h_t$ & \SI{7}{m} & tracking altitude\\
+$v_{la}$ & \SI{1}{m/s} & landing approach velocity\\
+$v_{fa}$ & \SI{0.5}{m/s} & flare approach velocity\\
+$N$ & 20 & prediction/control horizon steps\\
+$T_s$ & \SI{0.1}{s} & sampling time (\SI{2}{s} horizon)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Constraints and penalisation (Table~4 in~\cite{prochazka2024});
+$d=v_d$ is the vertical deck distance.}
+\label{tab:t4}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll}
+\toprule
+Symbol & Value \\
+\midrule
+$\bm{R}$ & $\mathrm{blkdiag}[0.1,0.1,0.1,0.1]$\\
+$\bm{Q}$ & $\mathrm{blkdiag}\big[30,\,30,\,40+\tfrac{10000}{e^{20d}},\,1+\tfrac{50000}{e^{10d}},\,1+\tfrac{50000}{e^{10d}},\,50,\,1,\,1,\,3000+\tfrac{3000}{e^{25d}},\,1,\,1,\,1\big]$\\
+$\phi,\theta$ & $\pm\SI{0.7854}{rad}$\\
+$v_x,v_y$ & $\pm\SI{8}{m/s}$; \quad $v_z$: $\pm\SI{4}{m/s}$; \quad $v_\phi,v_\theta,v_\psi$: $\pm\SI{2}{rad/s}$\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Verification Methodology}\label{sec:verification}
+The embedded controller is validated through the standard model-based design
+progression (Figure~\ref{fig:ladder}). A Python reference model (the ``oracle'')
+reproduces the reproduction's control law and is checked against the MATLAB result
+to machine precision (median per-step command difference $2.7\times10^{-8}$). The
+C\texttt{++} controller is then checked against the oracle on representative states
+spanning every flight phase (worst-case input-increment difference
+$1.6\times10^{-3}$). Finally, the same compiled C\texttt{++} runs on the
+microcontroller, driven over a serial link by the plant, state machine, and
+reference generator executing on the host: this is the processor-in-the-loop
+configuration.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.4mm]},
+  rung/.style={rectangle, rounded corners=2pt, draw, semithick, fill=gray!6,
+               align=center, text width=30mm, minimum height=10mm, inner sep=3pt}]
+  \node[rung] (mil) {MIL\\{\scriptsize MATLAB model}};
+  \node[rung, right=10mm of mil] (sil) {SIL\\{\scriptsize C\texttt{++} on laptop}};
+  \node[rung, right=10mm of sil] (pil) {PIL\\{\scriptsize C\texttt{++} on STM32}};
+  \node[rung, right=10mm of pil, draw=plantteal, fill=plantteal!10] (hil) {HIL / flight\\{\scriptsize future work}};
+  \draw[->,semithick] (mil) -- node[above,font=\footnotesize]{oracle} (sil);
+  \draw[->,semithick] (sil) -- node[above,font=\footnotesize]{cross-check} (pil);
+  \draw[->,semithick,dashed] (pil) -- (hil);
+\end{tikzpicture}
+\caption{Model-based design progression. Each rung is verified against the previous
+one; the processor-in-the-loop (PIL) rung is the deliverable of this stage.}
+\label{fig:ladder}
+\end{figure}
+
+% ============================================================================
+\chapter{Results and Discussion}\label{ch:results}
+% ============================================================================
+This chapter reports and discusses the results. Sections~\ref{sec:repro-results} and~\ref{sec:deviations}
+give the reproduction of the reference method, Sections~\ref{sec:pil} and~\ref{sec:envelope} the first embedded
+realisation on the STM32F103, and Sections~\ref{sec:constraints} to~\ref{sec:learned} the constraint handling,
+the solver engineering and the learned warm start that follow from it. Section~\ref{sec:discussion}
+discusses the results across the three stages.
+\section{Reproduction Results: Single Trial and Monte Carlo}\label{sec:repro-results}
+Figure~\ref{fig:single} shows the reproduced single-trial landing: the UAV ascends
+to $h_a$, approaches the predicted USV location, stabilises at $h_t$, then descends
+and flares, with roll and pitch driven toward the deck values during the flare
+under the FAA weights. Figure~\ref{fig:mc} shows the touchdown-deviation
+distributions over 100 trials, and Table~\ref{tab:compare} compares the
+reproduction with the values reported in Fig.~9 of~\cite{prochazka2024}. All 100
+randomised trials land successfully.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\linewidth}
+\centering\includegraphics[width=\linewidth]{single_trial_top_view.png}
+\caption{Top view of UAV and USV trajectories.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}
+\centering\includegraphics[width=\linewidth]{single_trial_timeseries.png}
+\caption{State time histories and phase transitions.}
+\end{subfigure}
+\caption{Reproduced single landing trial on Moderate sea (current-carried USV).}
+\label{fig:single}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{monte_carlo_statistics.png}
+\caption{Reproduced touchdown-deviation statistics over 100 randomised trials.}
+\label{fig:mc}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Touchdown statistics: original paper (Fig.~9) vs.\ this reproduction.}
+\label{tab:compare}
+\begin{tabular}{lcc}
+\toprule
+Metric & Original~\cite{prochazka2024} & Reproduction \\
+\midrule
+Position deviation (mean) & \SI{0.15}{m} & \SI{0.039}{m}\\
+Position deviation (std) & \SI{0.09}{m} & \SI{0.020}{m}\\
+Horizontal velocity (mean) & \SI{0.36}{m/s} & \SI{0.047}{m/s}\\
+Roll deviation (std) & \SI{2.85}{\degree} & \SI{0.37}{\degree}\\
+Pitch deviation (std) & \SI{2.30}{\degree} & \SI{0.08}{\degree}\\
+Success rate & \SI{100}{\percent} & \SI{100}{\percent}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion of Deviations}\label{sec:deviations}
+The reproduced touchdown deviations are uniformly \emph{tighter} than the original
+paper's. This is the expected consequence of granting the controller idealised
+access to the predicted deck states: the original figures additionally fold in the
+finite RMSE of the multi-sensor Kalman estimator~\cite{novak2025,kalman1960} and
+the lag of the low-level MRS/Pixhawk reference tracker~\cite{baca2021}, neither of
+which is present in the analytical reproduction, and they use an identified Fossen
+6-DOF USV model~\cite{fossen2011} in place of the analytical Gerstner deck
+predictor used here. Despite these differences, the reproduction recreates the
+qualitative behaviour that defines the method: phase-scheduled tracking, monotone
+reduction of roll/pitch error during the flare, and a short landing manoeuvre. This
+confirms that the published formulation is sufficient to recreate the core result,
+and it provides the validated controller that Section~\ref{sec:pil} takes to hardware.
+
+\section{Processor-in-the-Loop Results}\label{sec:pil}
+With the firmware flashed to the STM32F103, the full mission was flown with the
+microcontroller computing every MPC step and returning the input increment over the
+serial link. The firmware occupies \SI{58}{kB} of the \SI{64}{kB} RAM and
+\SI{12.9}{\percent} of flash. The UAV converges onto the wave-oscillating deck and
+touches down (Figure~\ref{fig:emb-traj}) with a position deviation of
+\SI{0.030}{m}, \emph{identical} to the desktop software-in-the-loop result: the same
+validated control law runs on the microcontroller and produces the same landing.
+Cruise tracking error remains at the centimetre level (Figure~\ref{fig:emb-error}).
+This is the result of a single landing; Section~\ref{sec:constraints} tests the controller over
+a population of landings.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{fig1_trajectory_3d.png}
+\caption{Agile UAV landing on the moving USV deck, flown with the STM32 computing
+every MPC step: UAV path (solid) converging onto the oscillating deck (dashed) to a
+\SI{0.030}{m} touchdown.}
+\label{fig:emb-traj}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\linewidth}
+\centering\includegraphics[width=\linewidth]{fig2_tracking_error.png}
+\caption{Closed-loop position tracking error.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}
+\centering\includegraphics[width=\linewidth]{fig3_solver_iters.png}
+\caption{Active-set iterations per step (warm-started).}
+\end{subfigure}
+\caption{Embedded closed-loop behaviour. Warm-starting holds the great majority of
+steps at a single active-set iteration (mean $9.1$, maximum $163$).}
+\label{fig:emb-error}
+\end{figure}
+
+\section{Real-Time Envelope of the Baseline Controller}\label{sec:envelope}
+The microcontroller's measured per-step solve time is reported in
+Figure~\ref{fig:emb-time}: a mean of about \SI{1.39}{s} and a worst case of about
+\SI{8.35}{s}, against the \SI{100}{ms} budget implied by the \SI{10}{Hz} control
+rate. A step that requires only a single active-set iteration still costs about
+\SI{1.17}{s}, which identifies the dominant cost as the \emph{formation} of the
+Hessian $\bm{H}=\bar{\bm{C}}_a^\top\bar{\bm{Q}}_{[t]}\bar{\bm{C}}_a+\bar{\bm{R}}$ at
+each step, roughly half a million double-precision operations executed in software on
+a device without a floating-point unit, rather than the active-set iterations
+themselves. The controller is therefore \emph{functionally correct but not
+real-time} on this target in double precision at $N=14$: it is about fourteen times
+slower than the \SI{10}{Hz} budget on average.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{fig5_board_solve_time.png}
+\caption{Measured STM32F103 per-step solve time against active-set iterations. Even
+a single-iteration step is bounded below by the Hessian-formation floor
+($\approx\SI{1.17}{s}$), far above the \SI{100}{ms} real-time budget.}
+\label{fig:emb-time}
+\end{figure}
+
+Several routes can close this gap and are examined in
+Sections~\ref{sec:constraints}--\ref{sec:learned}: performing the
+linear algebra in single precision with a regularised factorisation; pre-computing
+and rank-updating the Hessian, since only the FAA-scaled weights change between
+steps; shortening the horizon; pre-computing the control law as an explicit
+piecewise-affine map~\cite{bemporad2002} for the low-dimensional phases; or moving to
+a Cortex-M4F/M7 with a hardware floating-point unit. The value of the present result
+is that it establishes, by measurement rather than assumption, both the feasibility
+of the deployment and the precise bottleneck that any real-time realisation must
+address.
+
+\input{ext_chapters}
+
+\section{Discussion Across the Three Stages}\label{sec:discussion}
+Read together, the three stages trace a single control law from theory to silicon.
+The uncertainty-aware framework of Section~\ref{sec:uncertainty} establishes why
+constraint satisfaction under bounded uncertainty requires either explicit
+tightening or an equivalent conservative schedule, and why the online optimisation's
+cost is a first-class design concern. The reference method
+(Section~\ref{sec:reference}) is, in this light, a deterministic,
+phase-scheduled instance of the same philosophy: its conservative box constraints and
+its Forcing Attitude Alignment schedule reserve margin and prioritise the states that
+matter most near touchdown, in place of an explicit disturbance tube. The embedded
+realisation (Sections~\ref{sec:embedded} and~\ref{sec:pil}) then closes the loop on the real-time
+concern raised in Section~\ref{sec:uncertainty}: the same controller, once reduced to a
+box-constrained program and a warm-started active-set solver, runs on a
+\SI{72}{MHz} microcontroller and lands with unchanged accuracy, while the measured
+solve time makes the cost of computation concrete.
+
+Two points deserve emphasis. First, correctness transferred exactly across the
+model-based design ladder: the touchdown deviation on the microcontroller is
+identical to the desktop value, which is strong evidence that the C\texttt{++} port
+and the reformulation preserve the control law rather than approximating it. Second,
+the real-time limit is not a failure but a measurement: it isolates Hessian formation
+as the bottleneck and points to specific, quantifiable remedies. The principal
+limitations of the work are that the plant in the processor-in-the-loop configuration
+is simulated rather than a physical airframe, that the deck reference is model-based
+rather than estimated from noisy sensors, and that wind is not modelled; these define
+the natural next steps.
+
+The later work of the third semester changes the reading of the embedded result in
+three ways. First, testing over a population of landings showed that the controller
+of Section~\ref{sec:pil} had silently lost its state constraints; the single
+landing reported there was accurate but not representative. Restoring the constraints
+(Section~\ref{sec:constraints}) costs computation, and the constrained controller is
+the one that has to be made real-time. Second, the exact changes to the solver
+(Section~\ref{sec:realtime}) bring the cost down by a factor of 7.4, and the board
+measurements (Section~\ref{sec:board}) show where this pays: the structured solver fits
+the 100\,ms budget in the quiet tracking phase, but the Cortex-M3 remains out of reach at
+10\,Hz over a whole mission in every variant studied, so the honest recommendation is a
+core with a double-precision floating-point unit. Third, a learned
+warm start (Section~\ref{sec:learned}) does not reduce the iterations needed to converge,
+yet it makes the controller usable when the solver must stop after a few iterations,
+at the price of moderate constraint overshoot; it is an approximation that trades a
+guarantee for a bound on the computation, and should be presented as such.
+% ============================================================================
+\chapter{Conclusion and Future Work}\label{ch:conclusion}
+% ============================================================================
+
+\section{Summary}
+This thesis carried an MPC-based UAV marine-landing controller from formulation to a
+measured embedded realisation. An uncertainty-aware MPC with robust constraint
+tightening was formulated and its robustness--performance trade-off characterised; a
+recent agile MPC-FAA landing method was reproduced faithfully in MATLAB/Simulink and
+compared quantitatively with the original; and the reproduced controller was
+reformulated for a microcontroller, implemented in portable C\texttt{++}, verified
+against a reference model to machine precision, and flown in a processor-in-the-loop
+configuration on a physical STM32F103. On hardware the controller reproduced the
+desktop landing accuracy exactly (\SI{0.030}{m} touchdown deviation), and its
+measured per-step solve time quantified the real-time envelope of the low-cost
+target. A Monte Carlo test of the embedded controller then revealed that its state
+constraints had been lost in the reformulation; they were restored with a convex penalty.
+The solver was made several times cheaper by exact structural changes, its timing was
+measured on the board for all three solvers and on emulated Cortex-M4F and M7 cores
+calibrated against it, and a neural warm start trained on GPU data was evaluated under
+an iteration budget.
+
+\section{Key Findings}
+\begin{enumerate}[itemsep=2pt]
+  \item Robust constraint tightening guarantees constraint satisfaction under bounded
+  uncertainty at the cost of conservatism; the resulting robustness--performance
+  balance is a tunable design choice.
+  \item Penalising input increments rather than absolute rotor speeds is essential to
+  avoid hover-thrust bias, and the Forcing Attitude Alignment schedule is the decisive
+  element for landing on a tilted deck.
+  \item The reference method's soft-constrained quadratic program does not fit a
+  low-cost microcontroller, but a condensed, box-constrained reformulation with a
+  warm-started active-set solver does, at a horizon of $N=14$.
+  \item The same control law transfers exactly from MATLAB to C\texttt{++} to the
+  microcontroller: the processor-in-the-loop landing accuracy is identical to the
+  desktop result.
+  \item On a Cortex-M3 without a floating-point unit the double-precision solve is not
+  real-time at $N=14$ (mean $\approx\SI{1.39}{s}$ per step versus a \SI{100}{ms}
+  budget); the dominant cost is Hessian formation, not the QP iterations.
+  \item The condensed program of Section~\ref{sec:embedded} has no state constraints: over
+  200 randomised landings it exceeds a limit in 100\,\% of them and fails to land in
+  2\,\%. A convex penalty on the predicted states, with a line-searched Newton
+  iteration and a limit back-off of 0.7, restores every limit at a small cost in
+  touchdown time.
+  \item The Hessian is affine in the state weights, so it can be assembled exactly from
+  stored matrices; together with factor updating and a shifted warm start this reduces
+  the work per step by a factor of 7.4 on average without changing a landing.
+  \item Single precision is workable only through a factorisation fallback and is not
+  robust, because the condition number reaches $2\times10^{10}$ near the deck; block
+  active-set passes did not help on this Hessian.
+  \item Measured on the board, no variant is real-time over a whole mission on the
+  Cortex-M3. The structured solver needs a typical 64\,ms and fits the 100\,ms budget in
+  65\,\% of its steps (the original solver in none); the constrained solver needs a typical
+  91\,ms in the tracking phase but up to 23\,s in the approach.
+  \item An emulator calibrated on the original solver reproduces the board step by step:
+  for the structured solver, which was not used in the calibration, the mean step is
+  within 2\,\% and the median error of a single step is 1.3\,\%. A comparison between the
+  emulator and the board is meaningful only when the same inputs are replayed.
+  \item On a Cortex-M7 the constrained controller runs within the budget on average, and
+  a learned warm start brings its worst step down from about 157\,ms to about 9\,ms
+  (instruction-count lower bounds, not measured on a board).
+  \item A residual neural warm start, trained on GPU data aggregated over closed-loop
+  rollouts, completes 100\,\% of the landings with two solver iterations per step
+  where the shifted start needs about a hundred; it does not reduce the iterations to
+  convergence and the truncated solutions overshoot the state limits moderately.
+\end{enumerate}
+
+\section{Future Work}
+\begin{itemize}[itemsep=2pt]
+  \item Repeat the processor-in-the-loop run on a Cortex-M7 board to confirm real-time
+  operation of the constrained controller, flash and time the learned warm start, and
+  fly randomised landings through the board, so that the timing is characterised
+  statistically and not by one mission.
+  \item Give the truncated controller a constraint guarantee, for example with a supervisory
+  safety filter or a tightened reference, and test the learned warm start against
+  disturbances outside the training distribution.
+  \item Replace the model-based deck reference with an estimator driven by noisy,
+  delayed measurements, reintroducing the uncertainty-aware constraint tightening of
+  Section~\ref{sec:uncertainty} to preserve constraint satisfaction under real sensing.
+  \item Replace the analytical Gerstner predictor with an identified Fossen 6-DOF
+  model and add the MPC baseline of Gupta \emph{et al.}~\cite{gupta2023} for a
+  head-to-head comparison.
+  \item Progress from processor-in-the-loop to hardware-in-the-loop with real
+  sensing and actuation, and ultimately to a physical flight demonstration.
+\end{itemize}
+
+% ============================================================================
+% REFERENCES (IEEE style, individually verified, DOI as https links)
+% ============================================================================
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+
+\bibitem{prochazka2024} O. Proch\'azka, F. Nov\'ak, T. B\'a\v{c}a, P. M. Gupta, R. P\v{e}ni\v{c}ka, and M. Saska, ``Model predictive control-based trajectory generation for agile landing of unmanned aerial vehicle on a moving boat,'' \emph{Ocean Engineering}, vol.~318, p.~119164, 2024. \href{https://doi.org/10.1016/j.oceaneng.2024.119164}{https://doi.org/10.1016/j.oceaneng.2024.119164}
+
+\bibitem{novak2025} F. Nov\'ak, T. B\'a\v{c}a, O. Proch\'azka, and M. Saska, ``State estimation of marine vessels affected by waves by unmanned aerial vehicles,'' \emph{Ocean Engineering}, vol.~323, p.~120606, 2025. \href{https://doi.org/10.1016/j.oceaneng.2025.120606}{https://doi.org/10.1016/j.oceaneng.2025.120606}
+
+\bibitem{gupta2023} P. M. Gupta, \'E. Pairet, T. P. Nascimento, and M. Saska, ``Landing a UAV in harsh winds and turbulent open waters,'' \emph{IEEE Robotics and Automation Letters}, vol.~8, no.~2, pp.~744--751, 2023. \href{https://doi.org/10.1109/LRA.2022.3231831}{https://doi.org/10.1109/LRA.2022.3231831}
+
+\bibitem{panjavarnam2025} R. Panjavarnam, S. K. Gupta, and M. Kothari, ``Model predictive control for autonomous UAV landings: A comprehensive review of strategies, applications and challenges,'' \emph{The Journal of Engineering}, vol.~2025, no.~7, e70085, 2025. \href{https://doi.org/10.1049/tje2.70085}{https://doi.org/10.1049/tje2.70085}
+
+\bibitem{stephenson2024} J. F. Stephenson, W. S. Stewart, and M. Greeff, ``A time and place to land: Online learning-based distributed MPC for multirotor landing on surface vessel in waves,'' \emph{arXiv:2410.21674}, 2024. \href{https://doi.org/10.48550/arXiv.2410.21674}{https://doi.org/10.48550/arXiv.2410.21674}
+
+\bibitem{xu2024} R. Xu, C. Liu, Z. Cao, Y. Wang, and H. Qian, ``A manipulator-assisted multiple UAV landing system for USV subject to disturbance,'' \emph{Ocean Engineering}, vol.~299, p.~117306, 2024. \href{https://doi.org/10.1016/j.oceaneng.2024.117306}{https://doi.org/10.1016/j.oceaneng.2024.117306}
+
+\bibitem{fossen2011} T. I. Fossen, \emph{Handbook of Marine Craft Hydrodynamics and Motion Control}. Chichester, U.K.: Wiley, 2011. \href{https://doi.org/10.1002/9781119994138}{https://doi.org/10.1002/9781119994138}
+
+\bibitem{mayne2000} D. Q. Mayne, J. B. Rawlings, C. V. Rao, and P. O. M. Scokaert, ``Constrained model predictive control: Stability and optimality,'' \emph{Automatica}, vol.~36, no.~6, pp.~789--814, 2000. \href{https://doi.org/10.1016/S0005-1098(99)00214-9}{https://doi.org/10.1016/S0005-1098(99)00214-9}
+
+\bibitem{garcia1989} C. E. Garc\'ia, D. M. Prett, and M. Morari, ``Model predictive control: Theory and practice -- A survey,'' \emph{Automatica}, vol.~25, no.~3, pp.~335--348, 1989. \href{https://doi.org/10.1016/0005-1098(89)90002-2}{https://doi.org/10.1016/0005-1098(89)90002-2}
+
+\bibitem{kohler2021} J. K\"ohler, M. A. M\"uller, and F. Allg\"ower, ``A computationally efficient robust model predictive control framework for uncertain nonlinear systems,'' \emph{IEEE Transactions on Automatic Control}, vol.~66, no.~2, pp.~794--801, 2021. \href{https://doi.org/10.1109/TAC.2020.2985385}{https://doi.org/10.1109/TAC.2020.2985385}
+
+\bibitem{baca2021} T. B\'a\v{c}a, M. Petrl\'ik, M. Vrba, V. Spurn\'y, R. P\v{e}ni\v{c}ka, D. Hert, and M. Saska, ``The MRS UAV system: Pushing the frontiers of reproducible research, real-world deployment, and education with autonomous unmanned aerial vehicles,'' \emph{Journal of Intelligent \& Robotic Systems}, vol.~102, no.~26, 2021. \href{https://doi.org/10.1007/s10846-021-01383-5}{https://doi.org/10.1007/s10846-021-01383-5}
+
+\bibitem{ru2017} P. Ru and K. Subbarao, ``Nonlinear model predictive control for unmanned aerial vehicles,'' \emph{Aerospace}, vol.~4, no.~2, p.~31, 2017. \href{https://doi.org/10.3390/aerospace4020031}{https://doi.org/10.3390/aerospace4020031}
+
+\bibitem{raffo2010} G. V. Raffo, M. G. Ortega, and F. R. Rubio, ``An integral predictive/nonlinear $\mathcal{H}_\infty$ control structure for a quadrotor helicopter,'' \emph{Automatica}, vol.~46, no.~1, pp.~29--39, 2010. \href{https://doi.org/10.1016/j.automatica.2009.10.018}{https://doi.org/10.1016/j.automatica.2009.10.018}
+
+\bibitem{lee2010} T. Lee, M. Leok, and N. H. McClamroch, ``Geometric tracking control of a quadrotor UAV on SE(3),'' in \emph{Proc. 49th IEEE Conf. Decision and Control (CDC)}, 2010, pp.~5420--5425. \href{https://doi.org/10.1109/CDC.2010.5717652}{https://doi.org/10.1109/CDC.2010.5717652}
+
+\bibitem{mellinger2011} D. Mellinger and V. Kumar, ``Minimum snap trajectory generation and control for quadrotors,'' in \emph{Proc. IEEE Int. Conf. Robotics and Automation (ICRA)}, 2011, pp.~2520--2525. \href{https://doi.org/10.1109/ICRA.2011.5980409}{https://doi.org/10.1109/ICRA.2011.5980409}
+
+\bibitem{walter2019} V. Walter, N. Staub, A. Franchi, and M. Saska, ``UVDAR system for visual relative localization with application to leader--follower formations of multirotor UAVs,'' \emph{IEEE Robotics and Automation Letters}, vol.~4, no.~3, pp.~2637--2644, 2019. \href{https://doi.org/10.1109/LRA.2019.2901683}{https://doi.org/10.1109/LRA.2019.2901683}
+
+\bibitem{olson2011} E. Olson, ``AprilTag: A robust and flexible visual fiducial system,'' in \emph{Proc. IEEE Int. Conf. Robotics and Automation (ICRA)}, 2011, pp.~3400--3407. \href{https://doi.org/10.1109/ICRA.2011.5979561}{https://doi.org/10.1109/ICRA.2011.5979561}
+
+\bibitem{wang2016} J. Wang and E. Olson, ``AprilTag 2: Efficient and robust fiducial detection,'' in \emph{Proc. IEEE/RSJ Int. Conf. Intelligent Robots and Systems (IROS)}, 2016, pp.~4193--4198. \href{https://doi.org/10.1109/IROS.2016.7759617}{https://doi.org/10.1109/IROS.2016.7759617}
+
+\bibitem{kalman1960} R. E. Kalman, ``A new approach to linear filtering and prediction problems,'' \emph{Trans. ASME J. Basic Engineering}, vol.~82, no.~1, pp.~35--45, 1960. \href{https://doi.org/10.1115/1.3662552}{https://doi.org/10.1115/1.3662552}
+
+\bibitem{bingham2019} B. Bingham, C. Ag\"uero, M. McCarrin, J. Klamo, J. Malia, K. Allen, T. Lum, M. Rawson, and R. Waqar, ``Toward maritime robotic simulation in Gazebo,'' in \emph{Proc. OCEANS 2019 MTS/IEEE Seattle}, 2019, pp.~1--10. \href{https://doi.org/10.23919/OCEANS40490.2019.8962724}{https://doi.org/10.23919/OCEANS40490.2019.8962724}
+
+\bibitem{abujoub2018} A. S. Abujoub, J. McPhee, C. Westin, and R. A. Irani, ``Unmanned aerial vehicle landing on maritime vessels using signal prediction of the ship motion,'' in \emph{Proc. OCEANS 2018 MTS/IEEE Charleston}, 2018, pp.~1--9. \href{https://doi.org/10.1109/OCEANS.2018.8604820}{https://doi.org/10.1109/OCEANS.2018.8604820}
+
+\bibitem{tessendorf2001} J. Tessendorf, ``Simulating ocean water,'' in \emph{SIGGRAPH Course Notes (Simulating Nature: Realistic and Interactive Techniques)}, 2001. \href{https://people.computing.clemson.edu/~jtessen/reports/papers_files/coursenotes2002.pdf}{[open-access PDF]}
+
+\bibitem{hert2023} D. Hert, T. B\'a\v{c}a, P. Petr\'a\v{c}ek, \emph{et al.}, ``MRS Drone: A modular platform for real-world deployment of aerial multi-robot systems,'' \emph{Journal of Intelligent \& Robotic Systems}, vol.~108, no.~4, p.~64, 2023. \href{https://doi.org/10.1007/s10846-023-01879-2}{https://doi.org/10.1007/s10846-023-01879-2}
+
+\bibitem{cho2022} G. Cho, J. Choi, G. Bae, and H. Oh, ``Autonomous ship deck landing of a quadrotor UAV using feed-forward image-based visual servoing,'' \emph{Aerospace Science and Technology}, vol.~130, p.~107869, 2022. \href{https://doi.org/10.1016/j.ast.2022.107869}{https://doi.org/10.1016/j.ast.2022.107869}
+
+\bibitem{goldfarb1983} D. Goldfarb and A. Idnani, ``A numerically stable dual method for solving strictly convex quadratic programs,'' \emph{Mathematical Programming}, vol.~27, no.~1, pp.~1--33, 1983. \href{https://doi.org/10.1007/BF02591962}{https://doi.org/10.1007/BF02591962}
+
+\bibitem{osqp2020} B. Stellato, G. Banjac, P. Goulart, A. Bemporad, and S. Boyd, ``OSQP: An operator splitting solver for quadratic programs,'' \emph{Mathematical Programming Computation}, vol.~12, no.~4, pp.~637--672, 2020. \href{https://doi.org/10.1007/s12532-020-00179-2}{https://doi.org/10.1007/s12532-020-00179-2}
+
+\bibitem{bemporad2002} A. Bemporad, M. Morari, V. Dua, and E. N. Pistikopoulos, ``The explicit linear quadratic regulator for constrained systems,'' \emph{Automatica}, vol.~38, no.~1, pp.~3--20, 2002. \href{https://doi.org/10.1016/S0005-1098(01)00174-1}{https://doi.org/10.1016/S0005-1098(01)00174-1}
+
+\bibitem{ross2011} S. Ross, G. J. Gordon, and J. A. Bagnell, ``A reduction of imitation learning and structured prediction to no-regret online learning,'' in \emph{Proc. 14th Int. Conf. Artificial Intelligence and Statistics (AISTATS)}, ser. PMLR, vol.~15, 2011, pp.~627--635. \href{https://proceedings.mlr.press/v15/ross11a.html}{https://proceedings.mlr.press/v15/ross11a.html}
+
+\bibitem{zeilinger2011} M. N. Zeilinger, C. N. Jones, and M. Morari, ``Real-time suboptimal model predictive control using a combination of explicit MPC and online optimization,'' \emph{IEEE Transactions on Automatic Control}, vol.~56, no.~7, pp.~1524--1534, 2011. \href{https://doi.org/10.1109/TAC.2011.2108450}{https://doi.org/10.1109/TAC.2011.2108450}
+
+\bibitem{chen2018} S. W. Chen, K. Saulnier, N. Atanasov, D. D. Lee, V. Kumar, G. J. Pappas, and M. Morari, ``Approximating explicit model predictive control using constrained neural networks,'' in \emph{Proc. American Control Conference (ACC)}, 2018, pp.~1520--1527. \href{https://natanaso.github.io/ref/Chen_DeepMPC_ACC18.pdf}{[open-access PDF]}
+
+\bibitem{ferreau2014} H. J. Ferreau, C. Kirches, A. Potschka, H. G. Bock, and M. Diehl, ``qpOASES: A parametric active-set algorithm for quadratic programming,'' \emph{Mathematical Programming Computation}, vol.~6, no.~4, pp.~327--363, 2014. \href{https://doi.org/10.1007/s12532-014-0071-1}{https://doi.org/10.1007/s12532-014-0071-1}
+
+\bibitem{hintermuller2003} M. Hinterm\"uller, K. Ito, and K. Kunisch, ``The primal-dual active set strategy as a semismooth Newton method,'' \emph{SIAM Journal on Optimization}, vol.~13, no.~3, pp.~865--888, 2003. \href{https://doi.org/10.1137/S1052623401383558}{https://doi.org/10.1137/S1052623401383558}
+
+\bibitem{nocedal2006} J. Nocedal and S. J. Wright, \emph{Numerical Optimization}, 2nd ed. New York, NY, USA: Springer, 2006. \href{https://doi.org/10.1007/978-0-387-40065-5}{https://doi.org/10.1007/978-0-387-40065-5}
+
+\end{thebibliography}
+
+\end{document}
