@@ -39,6 +39,10 @@
 
 \newcommand{\R}{\mathbb{R}}
 \renewcommand{\bibname}{References}
+\newenvironment{abbrevs}
+  {\par\renewcommand{\arraystretch}{1.25}\noindent
+   \begin{longtable}{@{}>{\bfseries}p{0.2\linewidth}p{0.76\linewidth}@{}}}
+  {\end{longtable}}
 
 \titleformat{\chapter}[display]
   {\normalfont\huge\bfseries\raggedright}{\chaptertitlename\ \thechapter}{20pt}{\Huge}
@@ -134,6 +138,38 @@ realisation, together with a fully verified reference base.
 \tableofcontents
 \listoffigures
 \listoftables
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\begin{abbrevs}
+ADMM & Alternating direction method of multipliers \\
+BOOT0 & Pin of the microcontroller that selects the serial boot loader at start-up \\
+DAQP & Dual active-set quadratic programming solver \\
+DOF & Degrees of freedom \\
+DTR, RTS & Data terminal ready and request to send, the two control lines of a serial port \\
+DWT & Data watchpoint and trace unit; its cycle counter times the solve on the board \\
+FAA & Forcing attitude alignment, the weight schedule of the reference method \\
+FPU & Floating-point unit \\
+GNSS & Global navigation satellite system \\
+GPU & Graphics processing unit \\
+HIL & Hardware-in-the-loop \\
+IMU & Inertial measurement unit \\
+MIL & Model-in-the-loop \\
+MPC & Model predictive control \\
+MRS & Multi-robot Systems group of the Czech Technical University in Prague \\
+OSQP & Operator splitting quadratic program solver \\
+PID & Proportional-integral-derivative (controller) \\
+PIL & Processor-in-the-loop \\
+QP & Quadratic program \\
+RAM & Random-access memory (SRAM: static random-access memory) \\
+RMSE & Root-mean-square error \\
+SIL & Software-in-the-loop \\
+STM32 & Family of 32-bit microcontrollers of STMicroelectronics \\
+UAV & Unmanned aerial vehicle \\
+USART & Universal synchronous and asynchronous receiver-transmitter \\
+USB & Universal serial bus \\
+USV & Unmanned surface vehicle \\
+\end{abbrevs}
 \clearpage
 \pagenumbering{arabic}
 
@@ -277,7 +313,8 @@ framework of Semester~I (Section~\ref{sec:uncertainty}) as the theoretical backg
 Chapter~\ref{ch:method} presents the methods: the mathematical formulation of the
 reference method (Section~\ref{sec:reference}) and its reformulation for a
 microcontroller (Section~\ref{sec:embedded}). Chapter~\ref{ch:setup} describes the
-implementation and the experimental setup. Chapter~\ref{ch:results} reports and discusses
+implementation and the experimental setup, including the hardware and its signal flow
+(Section~\ref{sec:hardware}). Chapter~\ref{ch:results} reports and discusses
 the results: the reproduction of the reference method, the processor-in-the-loop
 validation on hardware, the restoration of the state constraints, the re-engineered
 solver with its timing on three microcontroller cores, and the learned warm start.
@@ -918,6 +955,124 @@ configuration.
 one; the processor-in-the-loop (PIL) rung is the deliverable of this stage.}
 \label{fig:ladder}
 \end{figure}
+
+\section{Hardware Setup and Signal Flow}\label{sec:hardware}
+The measurements of Chapter~\ref{ch:results} were made with one development board and one
+laptop, joined by a single USB cable (Figure~\ref{fig:hardware}). The board is an ALIENTEK
+Elite, which carries the STM32F103ZET6: a Cortex-M3 core at \SI{72}{MHz} without a
+floating-point unit, \SI{64}{kB} of static RAM and \SI{512}{kB} of flash. The USB port of the
+board that is marked USB\_232 ends in a CH340 bridge. The bridge makes the first serial port of
+the microcontroller (USART1) appear as a serial port of the laptop, and it supplies the board
+with power. No separate programmer is used (Figure~\ref{fig:photo}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{photo_hardware.jpg}
+\caption{The hardware: the ALIENTEK Elite board, connected to the laptop by a single USB cable.}
+\label{fig:photo}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=2.2mm]},
+  blk/.style={rectangle, rounded corners=2pt, draw, semithick, align=center, inner sep=3pt,
+              minimum height=10mm, text width=31mm},
+  lap/.style={blk, draw=envblue, fill=envblue!8, text width=36mm},
+  mcu/.style={blk, draw=ctrlamber, fill=ctrlamber!10},
+  lnk/.style={blk, draw=plantteal, fill=plantteal!10},
+  grp/.style={rectangle, rounded corners=4pt, draw, dashed, inner sep=7pt},
+  st/.style={circle, fill=black, text=white, inner sep=0.8pt, font=\tiny\bfseries},
+  lb/.style={font=\scriptsize, align=center}]
+\node[lap] (host) {PIL host\\{\scriptsize frames, checksum, log}};
+\node[lap, above=9mm of host] (plant) {UAV and USV plant\\{\scriptsize 12-state model, Gerstner deck}};
+\node[lap, below=9mm of host] (mission) {Mission state machine\\{\scriptsize reference and FAA schedule}};
+\begin{scope}[on background layer]
+  \node[grp, draw=envblue, fit=(plant)(host)(mission),
+        label={[font=\small\bfseries, text=envblue]above:Laptop (Windows, Python)}] (laptop) {};
+\end{scope}
+\node[lnk, right=34mm of host.east, anchor=west] (ch) {CH340\\{\scriptsize USB-to-serial bridge}};
+\node[mcu, right=28mm of ch, minimum height=24mm, text width=40mm] (mcu)
+  {\textbf{STM32F103ZET6}\\{\scriptsize Cortex-M3, 72 MHz, no FPU}\\{\scriptsize 64 kB SRAM, 512 kB flash}\\[1mm]
+   {\scriptsize condensed MPC ($N=14$),\\ active-set solver, DWT counter}};
+\node[lnk, above=9mm of ch] (reg) {5 V to 3.3 V\\{\scriptsize regulator}};
+\node[lnk, below=9mm of ch] (boot) {Auto-download circuit\\{\scriptsize DTR $\to$ RESET, RTS $\to$ BOOT0}};
+\begin{scope}[on background layer]
+  \node[grp, draw=ctrlamber, fit=(ch)(mcu)(reg)(boot),
+        label={[font=\small\bfseries, text=ctrlamber]above:ALIENTEK Elite board}] (board) {};
+\end{scope}
+\draw[->, semithick] ([xshift=-6mm]plant.south) -- node[left, lb]{$\bm{x}$} ([xshift=-6mm]host.north);
+\draw[->, semithick] ([xshift=6mm]host.north) -- node[right, lb]{$\bm{u}$} ([xshift=6mm]plant.south);
+\draw[->, semithick] (mission.north) -- node[right, lb]{$\bm{r}$, mode, $d$} (host.south);
+\draw[->, semithick] ([yshift=2mm]host.east -| laptop.east) -- node[above, lb]{request\\747 B}
+     ([yshift=2mm]ch.west |- host.east);
+\draw[<-, semithick] ([yshift=-2mm]host.east -| laptop.east) -- node[below, lb]{response\\27 B}
+     ([yshift=-2mm]ch.west |- host.east);
+\node[lb, text=plantteal] at ($(laptop.east)!0.5!(board.west)+(0,-13mm)$) {mini-USB cable\\(USB\_232 port)};
+\draw[->, semithick] ([yshift=2mm]ch.east) -- node[above, lb]{USART1 (PA9, PA10)\\460\,800 baud, 8N1}
+     ([yshift=2mm]mcu.west |- ch.east);
+\draw[<-, semithick] ([yshift=-2mm]ch.east) -- ([yshift=-2mm]mcu.west |- ch.east);
+\draw[->, dashed, plantteal!80!black] (reg.east) -| node[above, pos=0.2, lb]{3.3 V} ([xshift=-12mm]mcu.north);
+\draw[->, dashed, plantteal!80!black] (boot.east) -| node[below, pos=0.2, lb]{RESET, BOOT0} ([xshift=-12mm]mcu.south);
+\draw[->, dashed, plantteal!80!black] ([xshift=-8mm]reg.west |- reg.west) ++(-2mm,0) coordinate (usb) -- (reg.west);
+\node[lb, left=0mm of usb, anchor=east, text=plantteal!80!black] {5 V\\from USB};
+\draw[->, dashed, plantteal!80!black] (ch.south) -- node[right, lb]{DTR, RTS} (boot.north);
+\node[st] at ($(plant.south)!0.5!(host.north)+(-13mm,0)$) {1};
+\node[st] at ($(laptop.east)+(4.5mm,7mm)$) {2};
+\node[st] at ($(mcu.north east)+(-3mm,-3mm)$) {3};
+\node[st] at ($(laptop.east)+(4.5mm,-7mm)$) {4};
+\node[st] at ($(plant.south)!0.5!(host.north)+(13mm,0)$) {5};
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Hardware and signal flow of the processor-in-the-loop setup. Solid arrows carry the data of
+one control step, in the order of the numbers 1 to 5; dashed arrows are power and the reset and boot
+lines. The laptop simulates the plant and builds the requests, and the microcontroller solves the
+quadratic program.}
+\label{fig:hardware}
+\end{figure}
+
+Table~\ref{tab:hardware} lists what each element does. A control step follows the numbered arrows of
+Figure~\ref{fig:hardware}. (1)~The host reads the state $\bm{x}$ of the simulated plant and, from
+the mission state machine, the reference $\bm{r}$ over the horizon, the mode and the deck
+distance~$d$. (2)~It sends one request frame of \SI{747}{bytes}: the mode, the deck distance, the 12
+states, the 4 previous inputs and the reference of 14 steps of 12 values. (3)~The microcontroller
+schedules the weights from the mode and the deck distance, builds the quadratic program and solves
+it, and its DWT cycle counter times this computation alone. (4)~It returns a response frame of
+\SI{27}{bytes} with the four input increments, the cycle count and the number of iterations.
+(5)~The host integrates the plant with the new input and starts the next step. Both frames end with
+a one-byte XOR checksum, and the board discards a request that fails it.
+
+\begin{table}[H]
+\centering
+\caption{Elements of the processor-in-the-loop setup and their function.}
+\label{tab:hardware}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.22\linewidth}
+                >{\raggedright\arraybackslash}p{0.43\linewidth}
+                >{\raggedright\arraybackslash}p{0.25\linewidth}}
+\toprule
+Element & Function & Signal \\
+\midrule
+Laptop (Python host) & Simulates the UAV and the USV deck, runs the mission state machine, builds the requests and
+logs every step & Request and response frames \\
+USB cable & Carries the data and the \SI{5}{V} supply of the board & USB, mini-USB connector \\
+CH340 bridge & Converts between USB and the serial levels of the microcontroller, and offers the DTR and RTS lines &
+USART1, \SI{460800}{baud}, 8N1 \\
+STM32F103ZET6 & Solves one quadratic program per request and times it & Serial frames, DWT cycle count \\
+Auto-download circuit & Lets the host restart the chip and select its serial boot loader, so that firmware is written and
+started without a jumper or a button & DTR to RESET, RTS to BOOT0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The loop is paced by the host and not by a clock: the plant waits for the response, and the sampling
+period of \SI{0.1}{s} exists only in simulated time. The microcontroller is therefore judged by its
+measured solve time against that period, not by the duration of an experiment. At
+\SI{460800}{baud} with 8N1 framing the two frames take \SI{16.2}{ms} and \SI{0.6}{ms} to transfer, so
+the serial link alone adds about \SI{17}{ms} to every step; this time is not part of the reported
+solve times. A real flight would replace the simulated plant by sensors and actuators, which is the
+hardware-in-the-loop rung of Figure~\ref{fig:ladder}.
 
 % ============================================================================
 \chapter{Results and Discussion}\label{ch:results}

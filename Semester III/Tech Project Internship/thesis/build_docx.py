@@ -836,6 +836,8 @@ class Builder:
             if "\\begin{tikzpicture}" in body:
                 fn = "diagram_" + label.split(":", 1)[1] + ".png"
                 width = 0.8 if "statemachine" not in label else 0.42
+                if "hardware" in label:
+                    width = 0.98
             else:
                 m = re.search(r"\\includegraphics\[width=([\d.]+)\\linewidth\]\{([^}]*)\}", body)
                 width, fn = float(m.group(1)), m.group(2)
@@ -911,6 +913,26 @@ class Builder:
                     cell_borders(cell, borders)
         spacer(self.doc, 10)
 
+    def abbrevs(self, body):
+        """list of abbreviations: a borderless two-column table, abbreviation | meaning"""
+        rows = [r for r in re.split(r"\\\\(?:\[[^\]]*\])?", body) if r.strip()]
+        cells = [[x.strip() for x in re.split(r"(?<!\\)&", r, maxsplit=1)] for r in rows]
+        widths = (1.3, TEXT_W - 1.3)
+        tbl = self.doc.add_table(rows=len(cells), cols=2)
+        tbl.alignment = WD_TABLE_ALIGNMENT.LEFT
+        tbl.autofit = False
+        no_borders(tbl)
+        fixed_layout(tbl, widths)
+        for i, (short, meaning) in enumerate(cells):
+            cant_split(tbl.rows[i])
+            for k, txt in enumerate((short, meaning)):
+                cell = tbl.cell(i, k)
+                cell.width = Inches(widths[k])
+                p = cell.paragraphs[0]
+                p.style = self.doc.styles["Table Text"]
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                add_inline(p, txt, self.d, fmt=("b",) if k == 0 else (), size=10.5)
+
     # ---- lists, quote, description
     def itemize(self, body):
         for item in split_items(body):
@@ -973,6 +995,8 @@ class Builder:
                 self.quote(b[1])
             elif k == "bib":
                 self.bibliography(b[1])
+            elif k == "abbrevs":
+                self.abbrevs(b[1])
             elif k in ("tableofcontents", "listoffigures", "listoftables"):
                 self.toc_block(k)
             elif k == "pagenumbering":
