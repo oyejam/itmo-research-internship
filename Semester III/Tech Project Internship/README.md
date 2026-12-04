@@ -107,7 +107,7 @@ All three were flashed and flown on the STM32F103 (December 2026) with `tests/pi
 which reports the DWT cycle count of every solve. Every run completed the mission, and the iteration counts
 equal those of the laptop solver in 100, 100 and 95.6 % of the steps.
 
-| Firmware | Landing | Solve time per step, mean / typical / worst | Steps inside 100 ms | Emulator replay, steps 1 to 129 (board) |
+| Firmware | Landing | Solve time per step, mean / median / worst | Steps inside 100 ms | Emulator replay, steps 1 to 129 (board) |
 |---|---|---|---|---|
 | `elite_f103ze` (original) | 0.030 m | 1386 / 1167 / 8357 ms | 0 of 591 | 1926 ms (1907 ms) |
 | `elite_f103ze_fast` (structured) | 0.030 m | 194 / 64 / 2644 ms | 384 of 591 | 540 ms (529 ms) |

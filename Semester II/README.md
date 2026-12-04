@@ -11,7 +11,7 @@ A clean, modular **MATLAB/Simulink reverse-engineering reproduction** of:
 
 > O. Procházka, F. Novák, T. Báča, P. M. Gupta, R. Pěnička, and M. Saska,
 > **"Model predictive control-based trajectory generation for agile landing of an unmanned aerial vehicle on a moving boat,"**
-> *Ocean Engineering*, vol. 318, p. 119164, 2024.
+> *Ocean Engineering*, vol. 313, p. 119164, 2024.
 > DOI: [10.1016/j.oceaneng.2024.119164](https://doi.org/10.1016/j.oceaneng.2024.119164)
 
 Research Internship (Semester II) · ITMO University · Faculty of Control Systems and Robotics
@@ -149,7 +149,7 @@ The paper relies on components that are **not published numerically**: the ident
 
 If you use this reproduction, please cite the **original paper**:
 
-> O. Procházka, F. Novák, T. Báča, P. M. Gupta, R. Pěnička, and M. Saska, "Model predictive control-based trajectory generation for agile landing of an unmanned aerial vehicle on a moving boat," *Ocean Engineering*, vol. 318, p. 119164, 2024. doi: [10.1016/j.oceaneng.2024.119164](https://doi.org/10.1016/j.oceaneng.2024.119164)
+> O. Procházka, F. Novák, T. Báča, P. M. Gupta, R. Pěnička, and M. Saska, "Model predictive control-based trajectory generation for agile landing of an unmanned aerial vehicle on a moving boat," *Ocean Engineering*, vol. 313, p. 119164, 2024. doi: [10.1016/j.oceaneng.2024.119164](https://doi.org/10.1016/j.oceaneng.2024.119164)
 
 To cite **this reproduction**:
 

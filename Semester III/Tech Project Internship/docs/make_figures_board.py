@@ -52,7 +52,7 @@ def load(name):
 
 
 def fig15():
-    fig, ax = plt.subplots(3, 1, figsize=(8.2, 6.6), sharey=True)
+    fig, ax = plt.subplots(3, 1, figsize=(8.2, 5.6), sharey=True)
     for a, name in zip(ax, ("baseline", "fast", "con")):
         mode, ms, _ = load(name)
         t = np.arange(len(ms)) * DT

@@ -1,0 +1,20 @@
+{
+ "emulator_identical_inputs": {
+  "with_fast_math": {
+   "steps": 129,
+   "differ": 12,
+   "same_fraction": 0.9069767441860465
+  },
+  "without_fast_math": {
+   "steps": 129,
+   "differ": 0,
+   "same_fraction": 1.0
+  }
+ },
+ "laptop_closed_loop": {
+  "steps": 455,
+  "plain_vs_board_differ": 20,
+  "fast_math_vs_board_differ": 9,
+  "plain_vs_fast_math_differ": 16
+ }
+}

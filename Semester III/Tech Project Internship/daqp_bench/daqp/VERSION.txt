@@ -1,0 +1,1 @@
+DAQP 0.11.2, https://github.com/darnstrom/daqp, commit ac404cbc1cced268b4742ec40a01169ec41d0c08, MIT licence (see LICENSE).

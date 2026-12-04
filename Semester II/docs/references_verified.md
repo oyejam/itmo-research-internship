@@ -6,7 +6,7 @@ All entries below were verified during this work (June 2026) against publisher p
 
 | # | Reference (IEEE) | Link | Status |
 |---|---|---|---|
-| 1 | O. Procházka, F. Novák, T. Báča, P. M. Gupta, R. Pěnička, and M. Saska, "Model predictive control-based trajectory generation for agile landing of unmanned aerial vehicle on a moving boat," *Ocean Engineering*, vol. 318, p. 119164, 2024. | https://doi.org/10.1016/j.oceaneng.2024.119164 | PRIMARY |
+| 1 | O. Procházka, F. Novák, T. Báča, P. M. Gupta, R. Pěnička, and M. Saska, "Model predictive control-based trajectory generation for agile landing of unmanned aerial vehicle on a moving boat," *Ocean Engineering*, vol. 313, p. 119164, 2024. | https://doi.org/10.1016/j.oceaneng.2024.119164 | PRIMARY |
 | 2 | F. Novák, T. Báča, O. Procházka, and M. Saska, "State estimation of marine vessels affected by waves by unmanned aerial vehicles," *Ocean Engineering*, vol. 323, p. 120606, 2025. | https://doi.org/10.1016/j.oceaneng.2025.120606 | [NEW] |
 | 3 | P. M. Gupta, É. Pairet, T. P. Nascimento, and M. Saska, "Landing a UAV in harsh winds and turbulent open waters," *IEEE Robotics and Automation Letters*, vol. 8, no. 2, pp. 744–751, 2023. | https://doi.org/10.1109/LRA.2022.3231831 | [NEW] |
 | 4 | R. Panjavarnam, S. K. Gupta, and M. Kothari, "Model predictive control for autonomous UAV landings: A comprehensive review of strategies, applications and challenges," *The Journal of Engineering*, vol. 2025, no. 7, e70085, 2025. | https://doi.org/10.1049/tje2.70085 | [CORRECTED] |

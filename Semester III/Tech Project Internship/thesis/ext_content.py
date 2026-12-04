@@ -39,6 +39,8 @@ def build():
     cls = J("../ml/runs/c1/summary")
     bs = J("board_summary")
     BR, BF, BC = bs["runs"]["baseline"], bs["runs"]["fast"], bs["runs"]["con"]
+    rt = J("rounding_test")
+    em, lp = rt["emulator_identical_inputs"], rt["laptop_closed_loop"]
 
     K20 = ref["paper QP, soft constraints, N=20"]
     K14 = ref["paper QP, soft constraints, N=14"]
@@ -75,7 +77,7 @@ def build():
               "component within 8 m/s, the vertical velocity within 4 m/s and each body rate within 2 rad/s. In the "
               "full quadratic program these limits are soft constraints with one slack variable per predicted state. "
               "The condensed program of Section {ref:sec:embedded} dropped the slack variables to fit the 64 kB of RAM, "
-              "and the first report of the third semester stated that the state limits are represented through the FAA weighting. "
+              "on the assumption that the state limits are represented through the FAA weighting. "
               "The FAA weights, however, only act in the landing phase; in the navigation and following phases the "
               "attitude weights are small (0.5 to 1) and nothing in the cost keeps the predicted tilt or speed bounded."))
 
@@ -139,7 +141,10 @@ def build():
                r"\min_{z}\ &\tfrac12 z^\top H z + f^\top z + \tfrac{\rho}{2}\sum_r \big[\max(0,\,y_r-b_r)^2+\max(0,\,-y_r-b_r)^2\big]\\"
                "\n" r"\text{s.t.}\ &|z_i|\le\Delta u_{\max}." "\n"
                "\\end{aligned}", None))
-    add(("p", "The objective is convex and continuously differentiable. Writing $V$ for the set of rows that are currently "
+    add(("p", "An exact $\\ell_1$ penalty would need only a finite weight~{cite:kerrigan2000}, whereas a quadratic penalty "
+              "is exact only in the limit of an infinite weight~{cite:nocedal2006}. The quadratic penalty is used here because it "
+              "keeps the objective continuously differentiable, and the back-off factor on the limits compensates for its "
+              "inexactness. The objective is convex and continuously differentiable. Writing $V$ for the set of rows that are currently "
               "violated, a Newton step solves the box-constrained program with $H_V = H + \\rho A_V^\\top A_V$ and the "
               "correspondingly shifted gradient, so each violated row adds one rank-one term to the Hessian. The box "
               "program is solved by the same active-set solver as before. A plain Newton iteration on the violated set "
@@ -182,7 +187,7 @@ def build():
               f"constant prediction matrix $\\Gamma$. Counting operations in the compiled code gives {B['mac_mean']:.0f} thousand "
               f"multiply-adds per step on average, of which Hessian formation accounts for about 280 thousand per step. "
               "This agrees with the board log, where a step with a single active-set iteration cost 1.17 s and each "
-              "additional iteration only about 20 ms."))
+              "additional iteration cost a further 20 to 30 ms (Section {ref:sec:board})."))
     add(("section", "Structured Hessian"))
     add(("p", "The weights are the same at every prediction step, so the Hessian is affine in the twelve state weights:"))
     add(("eq", r"H(q)=R\,I+\sum_{i=1}^{12} q_i\,G_i,\qquad G_i=\sum_{k=1}^{N}\gamma_{k,i}\gamma_{k,i}^\top,",
@@ -203,7 +208,10 @@ def build():
               "update $L_{33}L_{33}^\\top + \\ell_{32}\\ell_{32}^\\top$, which costs of order $(m-k)^2$. When the "
               "Hessian is constant (navigation and following phases) and the free set is unchanged between steps, the "
               "factor is reused without recomputation. The solver is also started from the previous solution shifted by "
-              "one step, with its bound pattern, instead of the unshifted previous solution."))
+              "one step, with its bound pattern, instead of the unshifted previous solution. Updating a factorisation when a "
+              "bound enters or leaves the working set is the standard device of active-set solvers~{cite:arnstrom2022,ferreau2014}; "
+              "what the structured solver adds is that the factor is also reused from one step to the next, because the "
+              "Hessian is assembled from stored matrices and is unchanged while the scheduled weights do not change."))
     wrow = []
     for lab, d in (("Baseline (forms $H$)", B), ("Structured $H$", SN), ("+ factor reuse", SP),
                    ("+ shifted start", S), ("Cold start (reference)", CO)):
@@ -331,28 +339,38 @@ def build():
               "58.0 kB of the 64 kB RAM and 67 kB of flash, the structured and constrained solvers 48.3 kB and 175 kB."))
     brow = []
     for lab, r in (("Original", BR), ("Structured", BF), ("Constrained", BC)):
-        brow.append([lab, str(r["steps"]), f"{r['position_dev_m']:.3f}", f"{r['iters_mean']:.1f} / {r['iters_max']}",
+        brow.append([lab, f"{r['position_dev_m']:.3f}", f"{r['iters_mean']:.1f} / {r['iters_max']}",
                      f"{100 * r['iters_same_as_laptop']:.1f}",
                      f"{r['ms_mean']:.0f} / {r['ms_median']:.0f} / {r['ms_max']:.0f}", f"{r['within_budget']} of {r['steps']}"])
     add(("tab", "Measurements on the STM32F103 (72 MHz Cortex-M3, no floating-point unit). Dev. is the landing "
                 "deviation, and As laptop the share of steps with the same iteration count as the same solver on the "
-                "laptop. In 100 ms is the number of steps that finish inside the budget.", "tab:board",
-         ["Solver", "Steps", "Dev. [m]", "Iter. mean / max", "As laptop [%]",
-          "Time mean / median / max [ms]", "In 100 ms"], brow, "lrrrrrr"))
+                "laptop. In 100 ms is the number of steps that finish inside the budget, out of all steps of the mission.",
+         "tab:board",
+         ["Solver", "Dev. [m]", "Iter. mean / max", "As laptop [%]", "Time mean / median / max [ms]", "In 100 ms"],
+         brow, "lrrrrr"))
     add(("p", f"All three missions end in a landing. The original solver reproduces the run of Section "
               f"{{ref:sec:envelope}}, which was made earlier with a different host computer: the mean step is "
               f"{BR['ms_mean']:.0f} ms and the worst step {BR['ms_max']:.0f} ms, against 1385 ms and 8353 ms before, for the same "
               f"landing. The structured solver flies the identical landing, because its commands equal those of the original "
               f"solver, and needs {BF['ms_mean']:.0f} ms per step on average, {BR['ms_mean'] / BF['ms_mean']:.1f} times less. "
-              f"The typical step falls from {BR['ms_median']:.0f} ms to {BF['ms_median']:.0f} ms, a factor of "
+              f"The median step falls from {BR['ms_median']:.0f} ms to {BF['ms_median']:.0f} ms, a factor of "
               f"{BR['ms_median'] / BF['ms_median']:.0f}, and {BF['within_budget']} of its {BF['steps']} steps finish inside the "
               f"100 ms budget, against none for the original solver. The constrained solver lands at {BC['position_dev_m']:.3f} m "
               f"after {BC['touchdown_s']:.1f} s, earlier than the unconstrained controller, as in Table "
               f"{{ref:tab:constraint-compare}}. The iteration counts of the board equal those of the laptop in "
               f"{100 * BR['iters_same_as_laptop']:.0f}, {100 * BF['iters_same_as_laptop']:.0f} and "
-              f"{100 * BC['iters_same_as_laptop']:.1f} percent of the steps; the small difference for the constrained solver "
-              "arises near its iteration limit and is most likely due to the different rounding of the two compilers, which "
-              "was not tested further."))
+              f"{100 * BC['iters_same_as_laptop']:.1f} percent of the steps. The small difference for the constrained "
+              "solver comes from a compiler flag of the firmware. The firmware is built with `-ffast-math`, which "
+              "lets the compiler reorder floating-point sums, and in a solver that decides at every iteration which bounds "
+              "are active, a change in the last digit can move the decision by one iteration. This was tested in two ways. "
+              f"Replayed on identical inputs in the emulator, the firmware build reproduces the iteration count of the laptop "
+              f"in {100 * em['with_fast_math']['same_fraction']:.1f} percent of {em['with_fast_math']['steps']} steps with the "
+              f"flag and in {100 * em['without_fast_math']['same_fraction']:.0f} percent without it, so the arithmetic of the "
+              "Cortex-M3 itself is not the cause. A laptop build with the flag agrees with the board in "
+              f"{100 * (1 - lp['fast_math_vs_board_differ'] / lp['steps']):.1f} percent of the steps instead of "
+              f"{100 * (1 - lp['plain_vs_board_differ'] / lp['steps']):.1f} percent, and two laptop builds that differ only in "
+              f"this flag differ from each other in {lp['plain_vs_fast_math_differ']} of {lp['steps']} steps. The landings are "
+              "not affected."))
     add(("fig", "fig15_board_step_time.png", "Solve time of every step on the board, coloured by mission phase, for the "
                                               "three firmwares. The dashed line is the 100 ms budget.", "fig:boardtime", 0.92))
     prow2 = []
@@ -410,6 +428,150 @@ def build():
               "This supports its instruction counts, but the figures for the Cortex-M4F and Cortex-M7 cores remain lower "
               "bounds, because no board was available to measure the cycles per instruction of those cores."))
 
+    # ---- further board experiments
+    be = J("board_experiments")
+    if "landings" in be:
+        L = be["landings"]; LP = L["pooled"]; LL = L["vs_laptop"]
+        add(("section", "Randomised Landings on the Board", "sec:boardmc"))
+        add(("p", f"The measurements above come from one mission. To test whether they hold for other starts, "
+                  f"{L['n']} further landings were flown through the board with the structured firmware, using the start "
+                  "positions and wave phases of the Monte Carlo test of Section {ref:sec:constraints} (trials 3001 to "
+                  f"{3000 + L['n']}). A control message resets the solver of the board before "
+                  "every landing, so that each landing starts from the same state as in the laptop test, and the host flies the "
+                  "landings one after the other without any manual step."))
+        add(("p", f"All {L['successes']} landings succeed under the criterion of Section {{ref:sec:constraints}}. The position "
+                  f"deviation has a median of {L['pos_median']:.3f} m and a maximum of {L['pos_max']:.3f} m, the vertical speed at touchdown "
+                  f"is {L['vvert_median']:.2f} m/s at the median and never above {L['vvert_max']:.2f} m/s, and the median touchdown "
+                  f"time is {L['touchdown_median']:.1f} s. The same landings were flown with the laptop build of the solver. The "
+                  f"outcome agrees in {LL['same_success']} of {LL['trials']} landings, and the iteration count of the board equals "
+                  f"that of the laptop in {100 * LL['same_iteration_share']:.1f} percent of the {LP['steps']} steps. The time of a step has "
+                  f"a median of {LP['median_ms']:.1f} ms and a mean of {LP['mean_ms']:.0f} ms; {100 * LP['within_budget']:.0f} percent of "
+                  f"the steps finish inside the 100 ms budget, the 95th percentile is {LP['p95_ms']:.0f} ms and the longest step "
+                  f"takes {LP['max_ms'] / 1000:.1f} s (Figure {{ref:fig:boardlandings}}). The median of a landing varies by less than "
+                  f"{100 * (max(L['per_landing_median_ms']) - min(L['per_landing_median_ms'])) / min(L['per_landing_median_ms']):.1f} percent "
+                  "between landings, because it is set by the quiet tracking phase, while the mean varies by "
+                  f"{100 * (max(L['per_landing_mean_ms']) - min(L['per_landing_mean_ms'])) / min(L['per_landing_mean_ms']):.0f} percent, "
+                  "because the cost of the first steps and the descent depends on the start. The single mission of Table "
+                  "{ref:tab:board} is representative in total: it has " + f"{100 * BF['within_budget'] / BF['steps']:.0f} percent of its steps inside the budget, "
+                  f"against {100 * LP['within_budget']:.0f} percent here. The composition is worth noting: over the randomised landings "
+                  f"{100 * L['by_mode']['TRACKING']['share_of_phase']:.0f} percent of the tracking steps exceed the budget, which is "
+                  f"{100 * L['by_mode']['TRACKING']['share_of_all_over']:.0f} percent of all steps above it, so the cost of this phase "
+                  "depends on the start although its median does not. The "
+                  f"descent and the flare ({100 * (L['by_mode']['DESCENT']['share_of_all_over'] + L['by_mode']['FLARE']['share_of_all_over']):.0f} "
+                  "percent of the steps above the budget) exceed it in every landing, as in the reference mission, because the "
+                  "Hessian is assembled and factorised there at every step."))
+        add(("fig", "fig18_board_landings.png", "Solve time of the steps of the randomised landings on the board. Left: all "
+                                                 "steps. Right: spread of the steps of each landing. The dashed line is the 100 ms budget.",
+             "fig:boardlandings", 0.95))
+    if "daqp" in be and "reference" in be["daqp"]:
+        D = be["daqp"]; DR = D["reference"]; DL = D.get("daqp_laptop"); DW = D.get("daqp_laptop_warm")
+        try:
+            DO = J("daqp_objective")
+        except FileNotFoundError:
+            DO = None
+        add(("section", "Comparison with DAQP on the Board", "sec:daqp"))
+        add(("p", "The structured solver is a primal active-set method specialised to this problem. The closest general "
+                  "solver in the literature is DAQP~{cite:arnstrom2022}, a dual active-set method that was designed for "
+                  "embedded model predictive control and has been run on a Cortex-M4 microcontroller~{cite:wikner2026}. To compare "
+                  "the two on the same hardware, DAQP 0.11.2 was compiled for the STM32F103 in a separate firmware. The host forms the "
+                  "condensed quadratic program of every step (the Hessian $H$ and the gradient $f$ of Section "
+                  "{ref:sec:embedded}) and sends it to the board, the board solves it with DAQP and returns the first input "
+                  "increment, and the loop is closed on the laptop as before. The 56 bounds are passed as simple bounds, so no "
+                  "constraint matrix is stored, and every step starts from a cold working set, because DAQP has to factorise the "
+                  "Hessian again when it changes. The cycle counter separates the setup, which factorises $H$, from the "
+                  "active-set solve."))
+        add(("p", "The memory decides which precision is possible. DAQP in double precision needs about 29 kB of static RAM, "
+                  "which holds the dense Hessian, and about 32 kB of heap while it solves, so it fits into the 64 kB of the "
+                  "board with little to spare. In single precision it would need half of that, but it does not converge on this "
+                  f"problem. On {DL['steps']} steps of one landing, compiled for the laptop, single precision reached an optimal "
+                  f"solution in {DL['daqp32_optimal']} steps and exhausted its iteration limit of 5000 or cycled in the others, "
+                  "with the default tolerances and with two looser settings, while double precision was optimal in "
+                  f"{DL['daqp64_optimal']} of {DL['steps']}. The Hessian of the condensed problem is too ill-conditioned "
+                  "for single precision, which agrees with the finding of the precision study that the structured "
+                  "solver itself needs a jitter fallback in single precision." if DL else ""))
+        add(("p", f"The double-precision firmware flew the reference mission of Table {{ref:tab:board}} and landed at "
+                  f"{DR['pos_dev_m']:.3f} m after {DR['touchdown_s']:.1f} s, with an optimal exit flag in all "
+                  f"{DR['steps']} steps. A step takes {DR['total']['median']:.0f} ms at the median and {DR['total']['mean']:.0f} ms on "
+                  f"average, and the longest takes {DR['total']['max'] / 1000:.0f} s. In the tracking phase, where the structured "
+                  f"solver needs {ph(BF, 'TRACKING')['median_ms']:.0f} ms, DAQP needs {DR['tracking_median_ms'] / 1000:.1f} s. In the "
+                  f"descent, where the Hessian changes at every step and the solution is found in a single iteration, the order is "
+                  f"reversed: DAQP needs {DR['descent_median_ms']:.0f} ms and the structured solver {ph(BF, 'DESCENT')['median_ms']:.0f} ms, "
+                  "because the structured solver assembles and factorises the Hessian from its affine representation, while DAQP "
+                  "returns the unconstrained minimiser after one iteration. The factorisation of the Hessian accounts for only "
+                  f"{DR['setup_median_ms']:.0f} ms of a typical step; the rest, {DR['solve_median_ms'] / 1000:.1f} s, is the active-set "
+                  f"solve, which takes {DR['iters_median']:.0f} iterations at the median. Over the whole mission DAQP is "
+                  f"{DR['total']['mean'] / BF['ms_mean']:.0f} times slower than the structured solver on average and "
+                  f"{DR['total']['median'] / BF['ms_median']:.0f} times at the median, and {DR['total']['mean'] / BR['ms_mean']:.1f} times "
+                  "slower than the original solver of Section {ref:sec:board} (Figure {ref:fig:daqpboard})."))
+        add(("fig", "fig20_daqp_vs_structured.png", "Solve time of the steps of the reference mission on the board for the "
+                                                     "structured solver and for DAQP in double precision. The dashed line is the 100 ms budget.",
+             "fig:daqpboard", 0.6))
+        extra = ""
+        if DW:
+            extra = (f" Starting DAQP from the bounds that are active in the shifted previous solution lowers its mean iteration "
+                     f"count only from {DL['it64_mean']:.0f} to {DW['it64_mean']:.0f} on the laptop, because a dual method needs a working set "
+                     f"that is dual feasible, so the cold start measured on the board is representative. The structured solver needs "
+                     f"{DL['it_fast_mean']:.0f} iterations on average on the same steps, each cheaper.")
+        add(("p", "The difference is not an accuracy difference. " + (
+              f"On {DO['steps']} steps of one landing the objective reached by the structured solver is lower than that of "
+              f"DAQP in {DO['fast_lower_steps']} steps and never higher by more than rounding error, with a largest gap of "
+              f"{100 * DO['rel_gap_max']:.2f} percent of the objective, which is probably the effect of its stopping tolerance in directions in "
+              "which the cost is nearly flat. " if DO else "") +
+              "The advantages of DAQP lie elsewhere: it needs no problem-specific code, it handles general linear "
+              "constraints, and its worst-case iteration count can be bounded offline. The comparison shows what the "
+              "structure of this problem is worth on a core without a floating-point unit: the Hessian is affine in four weights "
+              "and its factor is reused, the working set is carried from one step to the next, and the penalty method keeps the "
+              "state limits inside the same box-constrained problem." + extra +
+              " The other widely used embedded solver, qpOASES~{cite:ferreau2014}, was not run on the board; it is written in "
+              "C++ for general dense problems and was not ported to this core."))
+
+    if "ablation" in be and all(k in be["ablation"] for k in ("shift_reuse", "shift_norefactor", "prev_reuse", "prev_norefactor")):
+        A = be["ablation"]
+        a11, a10, a01, a00 = A["shift_reuse"], A["shift_norefactor"], A["prev_reuse"], A["prev_norefactor"]
+        pm = lambda a, k: a["pooled"][k]
+        add(("section", "Ablation of the Warm Start and the Factor Reuse on the Board", "sec:boardablation"))
+        add(("p", "The structured solver combines two measures against the cost of a step: the active set and the solution of "
+                  "the previous step are shifted by one step and used as the start, and the Cholesky factor is reused as long as "
+                  "the Hessian and the set of free variables are unchanged. To measure what each contributes on the board, the "
+                  "firmware accepts a control message that selects the start (previous solution as it is, or shifted) and switches "
+                  "the reuse of the factor on or off, and resets the solver. Four variants were flown on the same "
+                  f"{a11['n']} randomised landings (trials {a11['trials'][0]} to {a11['trials'][-1]}). Switching the factor reuse "
+                  "off changes only the time, not the algorithm, so the iteration counts of the two settings must be equal."))
+        rows = []
+        for key, lab in (("shift_reuse", "Shifted, factor reused"), ("shift_norefactor", "Shifted, factor rebuilt"),
+                         ("prev_reuse", "Previous, factor reused"), ("prev_norefactor", "Previous, factor rebuilt")):
+            a = A[key]
+            rows.append([lab, f"{a['successes']} of {a['n']}", f"{a['iters_mean']:.2f}", f"{pm(a, 'mean_ms'):.0f}",
+                         f"{pm(a, 'median_ms'):.0f}", f"{pm(a, 'p95_ms'):.0f}", f"{pm(a, 'max_ms') / 1000:.1f}",
+                         f"{100 * pm(a, 'within_budget'):.0f}"])
+        add(("tab", "Ablation on the board over the same five randomised landings. Times are per step; Iter. is the mean "
+                    "number of active-set iterations per step.", "tab:boardablation",
+             ["Variant", "Landed", "Iter. mean", "Mean [ms]", "Median [ms]", "95 % [ms]", "Max [s]", "In 100 ms [%]"],
+             rows, "lrrrrrrr"))
+        same_it = all(A[k]["vs_laptop"]["same_iteration_share"] > 0.999 for k in A)
+        add(("p", f"All four variants land in every case, and the iteration counts of the board equal those of the laptop build "
+                  f"{'in every step' if same_it else 'in almost every step'}. The factor reuse is worth a factor "
+                  f"{pm(a10, 'median_ms') / pm(a11, 'median_ms'):.1f} at the median step: {pm(a11, 'median_ms'):.0f} ms against "
+                  f"{pm(a10, 'median_ms'):.0f} ms when the factor is rebuilt at every step. That is the cost of forming the "
+                  "Hessian from its four weighted matrices and factorising it, which the reuse removes in the tracking phase, "
+                  f"where the Hessian is constant. It decides whether the budget is met: {100 * pm(a11, 'within_budget'):.0f} percent of the steps "
+                  f"are inside 100 ms with the reuse and {100 * pm(a10, 'within_budget'):.0f} percent without it, since the median step "
+                  f"of the rebuilding variants takes {pm(a10, 'median_ms'):.0f} ms. The mean improves less, by a factor "
+                  f"{pm(a10, 'mean_ms') / pm(a11, 'mean_ms'):.2f}, and the 95th percentile ({pm(a11, 'p95_ms'):.0f} ms with the reuse and "
+                  f"{pm(a10, 'p95_ms'):.0f} ms without it) and the longest step hardly change, which suggests that the long steps rebuild or "
+                  "update the factor in both variants anyway."))
+        add(("p", f"The shifted start reduces the number of iterations from {a01['iters_mean']:.2f} to {a11['iters_mean']:.2f} per step, "
+                  f"{100 * (1 - a11['iters_mean'] / a01['iters_mean']):.0f} percent fewer, and the mean step time from "
+                  f"{pm(a01, 'mean_ms'):.0f} ms to {pm(a11, 'mean_ms'):.0f} ms. The gain is in the long steps: the 95th percentile falls from "
+                  f"{pm(a01, 'p95_ms'):.0f} ms to {pm(a11, 'p95_ms'):.0f} ms and the longest step from {pm(a01, 'max_ms') / 1000:.1f} s to "
+                  f"{pm(a11, 'max_ms') / 1000:.1f} s, whereas the median is unchanged "
+                  f"({pm(a01, 'median_ms'):.0f} ms and {pm(a11, 'median_ms'):.0f} ms). Both measures together lower the mean step from "
+                  f"{pm(a00, 'mean_ms'):.0f} ms to {pm(a11, 'mean_ms'):.0f} ms, a factor {pm(a00, 'mean_ms') / pm(a11, 'mean_ms'):.1f}. "
+                  "The two measures therefore act on different parts of the distribution of the step time: the reuse of the factor "
+                  "sets the floor of the typical step, and the warm start shortens the tail."))
+        add(("fig", "fig19_board_ablation.png", "Ablation on the board. Left: mean (bars) and median (dots) step time of the four "
+                                                 "variants. Right: mean number of active-set iterations per step.", "fig:boardablation", 0.95))
+
     # ------------------------------------------------------------------ Section 5.7
     add(("chapter", "Learned Warm Start for the Constrained Solver", "sec:learned"))
     add(("p", "The constrained controller of Section {ref:sec:constraints} is safe but needs a variable and sometimes "
@@ -418,7 +580,12 @@ def build():
               "neural network trained on the solutions of earlier landings can supply a start point good enough that a "
               "few iterations suffice. Learning the solution, rather than replacing the optimiser, keeps the optimiser "
               "in the loop: the network proposes and the solver corrects, in the spirit of combining an approximation "
-              "with online optimisation~{cite:zeilinger2011} and of approximating the control law with a network~{cite:chen2018}."))
+              "with online optimisation~{cite:zeilinger2011} and of approximating the control law with a network~{cite:chen2018}. "
+              "Related work learns the active set of a primal active-set method~{cite:klauco2019}, combines networks with primal "
+              "active sets~{cite:chen2022}, learns warm starts for splitting methods~{cite:sambharya2023}, predicts the active set "
+              "of DAQP with a graph neural network~{cite:schmidtobreick2026}, or learns an initial guess by behaviour cloning and "
+              "fine-tuning~{cite:li2024}. The design studied here corrects the shifted previous solution with a residual network, "
+              "keeps the better of the two start points by cost, and aggregates closed-loop data."))
     add(("section", "Problem Structure and Data"))
     add(("p", "At each step the solver receives the gradient $f$ (56 values) and the free response of the "
               "constrained rows (112 values), together with the flight phase and the deck distance; the minimiser is a "
@@ -453,7 +620,9 @@ def build():
               f"{cls['256x3']['hard_reuse']:.1f}; yet starting the solver from that pattern raised the mean iteration "
               "count from 17 to 53. Third, combining the network's values with the shifted bound pattern also increased "
               "the count. The primal active-set method is sensitive to the consistency between the start point and "
-              "its working set, and an approximately correct start does not translate into fewer iterations."))
+              "its working set, and an approximately correct start does not translate into fewer iterations. Learning the "
+              "active set is the approach of Kla\\v{u}co et al.~{cite:klauco2019}, who report fewer iterations; the result here "
+              "is the opposite, for this problem and this solver, and it was not investigated whether their conditions differ."))
 
     add(("section", "Closed-Loop Behaviour Under an Iteration Budget"))
     add(("p", "What the network does improve is behaviour when the solver is stopped early. Starting from the "

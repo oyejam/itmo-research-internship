@@ -120,7 +120,7 @@ envelope: it exceeds a limit in 100\,\% of 200 randomised landings and fails to 
 iteration, after which 100\,\% of the landings complete and 100\,\% stay inside every
 limit. The solver is made 7.4 times cheaper per step on average (2.1 times in the worst step) by an
 exact structured Hessian, factor updating and a shifted warm start. All three solvers
-are flown on the STM32F103: the typical step takes 1167\,ms for the original solver,
+are flown on the STM32F103: the median step takes 1167\,ms for the original solver,
 64\,ms for the structured solver and 91\,ms for the constrained solver, against a
 budget of 100\,ms, and an emulator calibrated on the board reproduces the measured
 steps to within a few percent. For the Cortex-M4F and M7 cores, which were not
@@ -271,7 +271,8 @@ The principal contributions of the thesis are the following.
 \end{itemize}
 
 \section{Thesis Organisation}
-Chapter~\ref{ch:review} reviews the literature and presents the uncertainty-aware MPC
+Chapter~\ref{ch:review} reviews the literature, positions this work against the closest
+prior work (Section~\ref{sec:positioning}), and presents the uncertainty-aware MPC
 framework of Semester~I (Section~\ref{sec:uncertainty}) as the theoretical background.
 Chapter~\ref{ch:method} presents the methods: the mathematical formulation of the
 reference method (Section~\ref{sec:reference}) and its reformulation for a
@@ -345,6 +346,22 @@ landing~\cite{panjavarnam2025} situates these works and confirms that dynamic,
 phase-dependent penalisation of individual deck states during touchdown, the
 contribution of~\cite{prochazka2024}, was previously absent from the literature.
 
+Other recent landing controllers follow different routes. Paris \emph{et
+al.}~\cite{paris2020} combine a receding-horizon trajectory planner with a
+boundary-layer sliding-mode tracker that accounts for bounded disturbances and
+turbulence, and report simulations and hardware experiments. Izadi \emph{et
+al.}~\cite{izadi2026} use nonlinear MPC with an adaptive unscented Kalman filter that
+improves the prediction of the platform velocity, again with simulation and hardware
+experiments. Schitz \emph{et al.}~\cite{schitz2026} treat helicopter landing on a ship
+deck with a shrinking-horizon MPC that guarantees the timing of the manoeuvre, and
+report maximum computation times in the millisecond range in simulation. At the other
+end, Angelis \emph{et al.}~\cite{angelis2026} replace the optimisation by a
+reinforcement-learning policy flown onboard, which in real experiments outperforms a
+state-of-the-art MPC baseline under very rough sea conditions. The field is therefore
+moving towards nonlinear and learned controllers, whereas the reference method used here
+remains a linear MPC with a hand-designed weight schedule, which keeps its optimisation
+problem small.
+
 \section{USV Modelling, Wave Prediction, and Estimation}
 Accurate landing requires accurate prediction of the deck. The reference paper
 models the USV with Fossen's standard 6-DOF marine-craft dynamics~\cite{fossen2011}
@@ -370,6 +387,41 @@ dimensions the optimiser can even be pre-computed offline as an explicit
 piecewise-affine law~\cite{bemporad2002}. These techniques, together with the
 condensed (input-only) QP construction, are the tools used in
 Section~\ref{sec:embedded} to fit the reference controller onto a microcontroller.
+
+Several solvers now target microcontrollers directly. TinyMPC~\cite{tinympc2024} is an
+ADMM-based solver that caches as much as possible and is reported to be nearly an order
+of magnitude faster than OSQP, with experiments on a 27\,g quadrotor. DAQP~\cite{arnstrom2022}
+is a dual active-set solver for embedded quadratic programs that updates an
+LDL$^{\top}$ factorisation recursively, is easily warm-started, and whose exact
+worst-case complexity can be determined offline. Wikner \emph{et al.}~\cite{wikner2026}
+run it at 500\,Hz on the STM32F405 of a nano-quadcopter, report lower execution times than
+TinyMPC for the flight envelopes they consider, and add a data-driven real-time
+certification. NMPCM~\cite{nguyen2025} generates nonlinear MPC code for microcontrollers,
+acados~\cite{verschueren2021} is a modular framework for embedded optimal control, and
+Jerez \emph{et al.}~\cite{jerez2014} run first-order methods on custom hardware at
+megahertz rates with soft state constraints. Where the core is stated, these targets are of
+Cortex-M4 class or faster.
+
+Machine learning has been used to speed up the solvers inside MPC. Kla\v{u}co \emph{et
+al.}~\cite{klauco2019} learn an initial active set for primal active-set methods in
+embedded MPC and report fewer iterations than existing warm-start procedures; Chen
+\emph{et al.}~\cite{chen2022} combine neural networks with primal active sets for
+large-scale MPC. Sambharya \emph{et al.}~\cite{sambharya2023} train a network end to end
+that maps the parameters of a quadratic program to a warm start for a fixed number of
+Douglas--Rachford iterations, and a follow-up~\cite{sambharya2023b} extends the idea to
+fixed-point algorithms such as OSQP. Schmidtobreick \emph{et al.}~\cite{schmidtobreick2026}
+predict the active set of DAQP with a graph neural network, and Li \emph{et
+al.}~\cite{li2024} train an initial-guess policy for MPC by behaviour cloning followed by
+fine-tuning to reduce the optimisation time. The works of Zeilinger \emph{et
+al.}~\cite{zeilinger2011} and Chen \emph{et al.}~\cite{chen2018} belong to the same line.
+
+Two further topics are used later. Soft state constraints with exact penalty functions were
+analysed by Kerrigan and Maciejowski~\cite{kerrigan2000}; an exact $\ell_1$ penalty needs only a
+finite weight, while a quadratic penalty is exact only in the limit of an infinite
+weight~\cite{nocedal2006}. And stopping an iterative solver after a fixed number of
+iterations while keeping a stability guarantee has been studied for first-order methods by
+Fedorov\'a \emph{et al.}~\cite{fedorova2023}; for dual active-set methods the worst-case
+iteration count can be bounded offline~\cite{arnstrom2022}.
 
 \section{Uncertainty-Aware MPC for Constrained Nonlinear Landing}\label{sec:uncertainty}
 This section summarises the framework developed in the first stage of the project.
@@ -437,6 +489,51 @@ controller is moved onto embedded hardware in Section~\ref{sec:embedded}. The
 deterministic reference method reproduced next can be viewed through this lens: its
 conservative box limits and its phase-dependent FAA weighting act as a pragmatic,
 schedule-based counterpart to explicit constraint tightening.
+
+\section{Positioning of This Work}\label{sec:positioning}
+Table~\ref{tab:positioning} sets the contributions of the embedded part of this thesis
+against the closest work found. It is based on a literature search of web sources
+and abstracts, not on a systematic review, so ``not found'' means that nothing was
+found in that search and not that nothing exists.
+
+\begin{table}[H]
+\centering
+\caption{The contributions of Chapters~\ref{ch:setup} and~\ref{ch:results} against the
+closest prior work found.}
+\label{tab:positioning}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.23\linewidth}
+                >{\raggedright\arraybackslash}p{0.36\linewidth}
+                >{\raggedright\arraybackslash}p{0.33\linewidth}}
+\toprule
+Contribution & Closest prior work & Difference \\
+\midrule
+Marine-landing MPC with deck-dependent weights on a Cortex-M3 without a floating-point unit
+& TinyMPC~\cite{tinympc2024}, DAQP on an STM32F405~\cite{wikner2026}, NMPCM~\cite{nguyen2025},
+the onboard computer of~\cite{prochazka2024}
+& Stated targets are of Cortex-M4 class or faster; no landing controller with scheduled weights
+on a Cortex-M3 was found. The problem here is small (56 variables), so the value lies in the
+measured cost breakdown. \\
+Hessian affine in the scheduled weights, assembled from stored matrices, with factor reuse
+& Recursive factor updates for working-set changes~\cite{arnstrom2022,ferreau2014}
+& No source found that exploits the affine structure; general solvers accept a new Hessian but
+are not built around it. Compared with DAQP on the board in Section~\ref{sec:daqp}: about 5\,s
+per tracking step against 64\,ms; qpOASES was not tried. \\
+State constraints by a quadratic penalty with a line-searched Newton iteration
+& Exact penalty functions~\cite{kerrigan2000}, soft constraints in embedded MPC~\cite{jerez2014}
+& The quadratic penalty is approximate by design, with a margin instead of a proof; the
+contribution is the observation that omitting the constraints is unsafe, not a new method. \\
+Learned warm start with a residual network, best-of-two selection and closed-loop data aggregation
+& \cite{klauco2019,chen2022,sambharya2023,sambharya2023b,schmidtobreick2026,li2024}
+& Overlaps strongly. The combination with a primal active-set solver and timing on the
+target may be new; the result is weaker, since the iterations to convergence are not reduced. \\
+Emulator timing calibrated and validated on the board, with the warning that only identical
+inputs may be replayed
+& none found
+& Little was searched on this topic; it needs more than one solver and one board to be a claim. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 % ============================================================================
 \chapter{Methodology}\label{ch:method}
@@ -1025,7 +1122,9 @@ constraints had been lost in the reformulation; they were restored with a convex
 The solver was made several times cheaper by exact structural changes, its timing was
 measured on the board for all three solvers and on emulated Cortex-M4F and M7 cores
 calibrated against it, and a neural warm start trained on GPU data was evaluated under
-an iteration budget.
+an iteration budget. Further board experiments flew 20 randomised landings, separated the
+contribution of the warm start from that of the factor reuse, and compared the solver with
+DAQP on the same core.
 
 \section{Key Findings}
 \begin{enumerate}[itemsep=2pt]
@@ -1056,9 +1155,19 @@ an iteration budget.
   robust, because the condition number reaches $2\times10^{10}$ near the deck; block
   active-set passes did not help on this Hessian.
   \item Measured on the board, no variant is real-time over a whole mission on the
-  Cortex-M3. The structured solver needs a typical 64\,ms and fits the 100\,ms budget in
-  65\,\% of its steps (the original solver in none); the constrained solver needs a typical
+  Cortex-M3. The structured solver needs a median of 64\,ms and fits the 100\,ms budget in
+  65\,\% of its steps (the original solver in none); the constrained solver needs a median of
   91\,ms in the tracking phase but up to 23\,s in the approach.
+  \item Over 20 randomised landings flown through the board, all succeed, the iteration
+  counts equal those of the laptop in every step, and 64\,\% of the steps fit the budget (median 64\,ms);
+  the cost of the tracking phase depends on the start, since 20\,\% of its steps exceed the budget.
+  \item On the board, reusing the Cholesky factor lowers the median step from 189\,ms to 64\,ms
+  and the shifted warm start lowers the iterations per step from 8.75 to 5.95; the first sets the floor
+  of a typical step, the second shortens the long steps.
+  \item DAQP in double precision fits the 64\,kB of the board and solves the same problem, but needs a median of
+  5.0\,s per step (about 5\,s in tracking, against 64\,ms) and a mean 21 times that of the structured solver; in single
+  precision it does not converge. It is faster only in the descent and the flare, where its first iteration
+  already gives the solution.
   \item An emulator calibrated on the original solver reproduces the board step by step:
   for the structured solver, which was not used in the calibration, the mean step is
   within 2\,\% and the median error of a single step is 1.3\,\%. A comparison between the
@@ -1076,8 +1185,8 @@ an iteration budget.
 \begin{itemize}[itemsep=2pt]
   \item Repeat the processor-in-the-loop run on a Cortex-M7 board to confirm real-time
   operation of the constrained controller, flash and time the learned warm start, and
-  fly randomised landings through the board, so that the timing is characterised
-  statistically and not by one mission.
+  fly randomised landings through the board with the constrained controller as was done for
+  the structured one, and compare it with qpOASES, which was not tried on the board.
   \item Give the truncated controller a constraint guarantee, for example with a supervisory
   safety filter or a tightened reference, and test the learned warm start against
   disturbances outside the training distribution.
@@ -1097,7 +1206,7 @@ an iteration budget.
 \begin{thebibliography}{99}
 \addcontentsline{toc}{chapter}{References}
 
-\bibitem{prochazka2024} O. Proch\'azka, F. Nov\'ak, T. B\'a\v{c}a, P. M. Gupta, R. P\v{e}ni\v{c}ka, and M. Saska, ``Model predictive control-based trajectory generation for agile landing of unmanned aerial vehicle on a moving boat,'' \emph{Ocean Engineering}, vol.~318, p.~119164, 2024. \href{https://doi.org/10.1016/j.oceaneng.2024.119164}{https://doi.org/10.1016/j.oceaneng.2024.119164}
+\bibitem{prochazka2024} O. Proch\'azka, F. Nov\'ak, T. B\'a\v{c}a, P. M. Gupta, R. P\v{e}ni\v{c}ka, and M. Saska, ``Model predictive control-based trajectory generation for agile landing of unmanned aerial vehicle on a moving boat,'' \emph{Ocean Engineering}, vol.~313, p.~119164, 2024. \href{https://doi.org/10.1016/j.oceaneng.2024.119164}{https://doi.org/10.1016/j.oceaneng.2024.119164}
 
 \bibitem{novak2025} F. Nov\'ak, T. B\'a\v{c}a, O. Proch\'azka, and M. Saska, ``State estimation of marine vessels affected by waves by unmanned aerial vehicles,'' \emph{Ocean Engineering}, vol.~323, p.~120606, 2025. \href{https://doi.org/10.1016/j.oceaneng.2025.120606}{https://doi.org/10.1016/j.oceaneng.2025.120606}
 
@@ -1162,6 +1271,42 @@ an iteration budget.
 \bibitem{hintermuller2003} M. Hinterm\"uller, K. Ito, and K. Kunisch, ``The primal-dual active set strategy as a semismooth Newton method,'' \emph{SIAM Journal on Optimization}, vol.~13, no.~3, pp.~865--888, 2003. \href{https://doi.org/10.1137/S1052623401383558}{https://doi.org/10.1137/S1052623401383558}
 
 \bibitem{nocedal2006} J. Nocedal and S. J. Wright, \emph{Numerical Optimization}, 2nd ed. New York, NY, USA: Springer, 2006. \href{https://doi.org/10.1007/978-0-387-40065-5}{https://doi.org/10.1007/978-0-387-40065-5}
+
+\bibitem{paris2020} A. Paris, B. T. Lopez, and J. P. How, ``Dynamic landing of an autonomous quadrotor on a moving platform in turbulent wind conditions,'' in \emph{Proc. IEEE Int. Conf. Robotics and Automation (ICRA)}, 2020, pp.~9577--9583. \href{https://doi.org/10.1109/ICRA40945.2020.9197081}{https://doi.org/10.1109/ICRA40945.2020.9197081}
+
+\bibitem{izadi2026} M. Izadi, Z. Shayan, S. Waslander, and R. Faieghi, ``Fixed-time dynamic landing of quadrotors using adaptive unscented Kalman filtering and nonlinear model predictive control,'' in \emph{Proc. Conf. Robots and Vision (CRV)}, 2026, \emph{arXiv:2606.02658}. \href{https://arxiv.org/abs/2606.02658}{https://arxiv.org/abs/2606.02658}
+
+\bibitem{schitz2026} P. Schitz, P. Mercorelli, and J. C. Dauer, ``Robust helicopter ship deck landing with guaranteed timing using shrinking-horizon model predictive control,'' in \emph{Proc. American Control Conf. (ACC)}, 2026, \emph{arXiv:2602.22714}. \href{https://arxiv.org/abs/2602.22714}{https://arxiv.org/abs/2602.22714}
+
+\bibitem{angelis2026} D. Angelis, L. Bauersfeld, D. Scaramuzza, and E. Boukas, ``Vision-based agile landing on turbulent waters,'' \emph{IEEE Robotics and Automation Letters}, 2026 (accepted), \emph{arXiv:2605.23717}. \href{https://arxiv.org/abs/2605.23717}{https://arxiv.org/abs/2605.23717}
+
+\bibitem{tinympc2024} K. Nguyen, S. Schoedel, A. Alavilli, B. Plancher, and Z. Manchester, ``TinyMPC: Model-predictive control on resource-constrained microcontrollers,'' in \emph{Proc. IEEE Int. Conf. Robotics and Automation (ICRA)}, 2024, pp.~1--7. \href{https://doi.org/10.1109/ICRA57147.2024.10610987}{https://doi.org/10.1109/ICRA57147.2024.10610987}
+
+\bibitem{arnstrom2022} D. Arnstr\"om, A. Bemporad, and D. Axehill, ``A dual active-set solver for embedded quadratic programming using recursive LDL$^{\top}$ updates,'' \emph{IEEE Transactions on Automatic Control}, vol.~67, no.~8, pp.~4362--4369, 2022. \href{https://doi.org/10.1109/TAC.2022.3176430}{https://doi.org/10.1109/TAC.2022.3176430}
+
+\bibitem{wikner2026} J. Wikner, D. Arnstr\"om, and D. Axehill, ``On real-time feasibility of high-rate MPC using an active-set method on nano-quadcopters,'' \emph{arXiv:2603.09342}, 2026. \href{https://arxiv.org/abs/2603.09342}{https://arxiv.org/abs/2603.09342}
+
+\bibitem{nguyen2025} V. C. Nguyen, P. Walunj, C. Le, A. D. Nguyen, and H. M. La, ``NMPCM: Nonlinear model predictive control on resource-constrained microcontrollers,'' \emph{arXiv:2507.21259}, 2025. \href{https://arxiv.org/abs/2507.21259}{https://arxiv.org/abs/2507.21259}
+
+\bibitem{verschueren2021} R. Verschueren, G. Frison, D. Kouzoupis, J. Frey, N. van Duijkeren, A. Zanelli, B. Novoselnik, T. Albin, R. Quirynen, and M. Diehl, ``acados: a modular open-source framework for fast embedded optimal control,'' \emph{Mathematical Programming Computation}, vol.~14, no.~1, pp.~147--183, 2021. \href{https://doi.org/10.1007/s12532-021-00208-8}{https://doi.org/10.1007/s12532-021-00208-8}
+
+\bibitem{jerez2014} J. L. Jerez, P. J. Goulart, S. Richter, G. A. Constantinides, E. C. Kerrigan, and M. Morari, ``Embedded online optimization for model predictive control at megahertz rates,'' \emph{IEEE Transactions on Automatic Control}, vol.~59, no.~12, pp.~3238--3251, 2014. \href{https://doi.org/10.1109/TAC.2014.2351991}{https://doi.org/10.1109/TAC.2014.2351991}
+
+\bibitem{klauco2019} M. Kla\v{u}co, M. Kal\'u\v{z}, and M. Kvasnica, ``Machine learning-based warm starting of active set methods in embedded model predictive control,'' \emph{Engineering Applications of Artificial Intelligence}, vol.~77, pp.~1--8, 2019. \href{https://doi.org/10.1016/j.engappai.2018.09.014}{https://doi.org/10.1016/j.engappai.2018.09.014}
+
+\bibitem{chen2022} S. W. Chen, T. Wang, N. Atanasov, V. Kumar, and M. Morari, ``Large scale model predictive control with neural networks and primal active sets,'' \emph{Automatica}, vol.~135, p.~109947, 2022. \href{https://doi.org/10.1016/j.automatica.2021.109947}{https://doi.org/10.1016/j.automatica.2021.109947}
+
+\bibitem{sambharya2023} R. Sambharya, G. Hall, B. Amos, and B. Stellato, ``End-to-end learning to warm-start for real-time quadratic optimization,'' in \emph{Proc. Learning for Dynamics and Control Conf. (L4DC)}, ser. PMLR, vol.~211, 2023, pp.~220--234. \href{https://arxiv.org/abs/2212.08260}{https://arxiv.org/abs/2212.08260}
+
+\bibitem{sambharya2023b} R. Sambharya, G. Hall, B. Amos, and B. Stellato, ``Learning to warm-start fixed-point optimization algorithms,'' \emph{arXiv:2309.07835}, 2023. \href{https://arxiv.org/abs/2309.07835}{https://arxiv.org/abs/2309.07835}
+
+\bibitem{schmidtobreick2026} E. J. Schmidtobreick, D. Arnstr\"om, P. H\"ausner, and J. Sj\"olund, ``Warm-starting active-set solvers using graph neural networks,'' in \emph{Proc. Learning for Dynamics and Control Conf. (L4DC)}, ser. PMLR, vol.~331, 2026, pp.~662--677. \href{https://proceedings.mlr.press/v331/schmidtobreick26a.html}{https://proceedings.mlr.press/v331/schmidtobreick26a.html}
+
+\bibitem{li2024} Z. Li, X. Wang, L. Chen, R. Paleja, S. Nageshrao, and M. Gombolay, ``Faster model predictive control via self-supervised initialization learning,'' \emph{arXiv:2408.03394}, 2024. \href{https://arxiv.org/abs/2408.03394}{https://arxiv.org/abs/2408.03394}
+
+\bibitem{kerrigan2000} E. C. Kerrigan and J. M. Maciejowski, ``Soft constraints and exact penalty functions in model predictive control,'' in \emph{Proc. UKACC Int. Conf. (Control 2000)}, Cambridge, U.K., Sep. 2000. \href{https://spiral.imperial.ac.uk/entities/publication/b1d59b69-3901-41f5-bb9f-f619319fa9dc}{[open-access record]}
+
+\bibitem{fedorova2023} K. Fedorov\'a, Y. Jiang, J. Oravec, C. N. Jones, and M. Kvasnica, ``A generalized stopping criterion for real-time MPC with guaranteed stability,'' \emph{arXiv:2309.04444}, 2023. \href{https://arxiv.org/abs/2309.04444}{https://arxiv.org/abs/2309.04444}
 
 \end{thebibliography}
 

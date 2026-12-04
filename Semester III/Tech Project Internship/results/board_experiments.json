@@ -1,0 +1,319 @@
+{
+ "landings": {
+  "n": 20,
+  "successes": 20,
+  "pos_median": 0.035388630009980174,
+  "pos_max": 0.07650492858083234,
+  "vvert_median": 0.4014912108409615,
+  "vvert_max": 0.44307725179706997,
+  "touchdown_median": 58.0,
+  "iters_mean": 6.033592789611214,
+  "per_landing_mean_ms": [
+   216.80595667244364,
+   195.24455052264813,
+   186.3383924528302,
+   168.75258347676422,
+   156.62236960276337,
+   195.1825775862069,
+   188.4569330855019,
+   168.58852586206896,
+   165.70512095400338,
+   187.87353951890034,
+   210.41452197802198,
+   193.0491839863714,
+   177.03984210526318,
+   169.20245485519592,
+   189.89319453924915,
+   227.48782512733447,
+   184.87812639405203,
+   178.02686440677968,
+   190.45066666666668,
+   189.36090310786108
+  ],
+  "per_landing_median_ms": [
+   63.786,
+   63.746,
+   63.75,
+   63.725,
+   63.704,
+   63.7415,
+   63.7445,
+   63.7355,
+   63.728,
+   63.731,
+   63.881,
+   63.726,
+   63.726,
+   63.729,
+   63.74,
+   63.809,
+   63.7465,
+   63.725,
+   63.754,
+   63.754
+  ],
+  "wall_median_s": 140.25528120994568,
+  "pooled": {
+   "steps": 11404,
+   "mean_ms": 186.87036908102422,
+   "median_ms": 63.739,
+   "p95_ms": 643.5893000000001,
+   "max_ms": 3148.135,
+   "within_budget": 0.6429323044545774
+  },
+  "by_mode": {
+   "GET_ALTITUDE": {
+    "steps": 360,
+    "over_budget": 279,
+    "share_of_phase": 0.775,
+    "share_of_all_over": 0.06851669941060903,
+    "median_ms": 159.731
+   },
+   "APPROACH": {
+    "steps": 256,
+    "over_budget": 256,
+    "share_of_phase": 1.0,
+    "share_of_all_over": 0.06286836935166994,
+    "median_ms": 277.44849999999997
+   },
+   "TRACKING": {
+    "steps": 8837,
+    "over_budget": 1806,
+    "share_of_phase": 0.2043679981894308,
+    "share_of_all_over": 0.44351669941060906,
+    "median_ms": 63.711
+   },
+   "TRACKING_STABLE": {
+    "steps": 220,
+    "over_budget": 0,
+    "share_of_phase": 0.0,
+    "share_of_all_over": 0.0,
+    "median_ms": 63.675
+   },
+   "DESCENT": {
+    "steps": 1313,
+    "over_budget": 1313,
+    "share_of_phase": 1.0,
+    "share_of_all_over": 0.3224459724950884,
+    "median_ms": 209.171
+   },
+   "FLARE": {
+    "steps": 418,
+    "over_budget": 418,
+    "share_of_phase": 1.0,
+    "share_of_all_over": 0.10265225933202357,
+    "median_ms": 212.46949999999998
+   }
+  },
+  "vs_laptop": {
+   "trials": 20,
+   "same_success": 20,
+   "same_iteration_share": 1.0
+  }
+ },
+ "ablation": {
+  "shift_reuse": {
+   "text": "shifted start, factor reuse",
+   "n": 5,
+   "successes": 5,
+   "iters_mean": 5.947610564368967,
+   "pooled": {
+    "steps": 2841,
+    "mean_ms": 184.67312530799012,
+    "median_ms": 63.736,
+    "p95_ms": 637.98,
+    "max_ms": 2941.295,
+    "within_budget": 0.6494192185850053
+   },
+   "trials": [
+    3001,
+    3002,
+    3003,
+    3004,
+    3005
+   ],
+   "vs_laptop": {
+    "trials": 5,
+    "same_success": 5,
+    "same_iteration_share": 1.0
+   },
+   "steps_per_landing": [
+    577,
+    574,
+    530,
+    581,
+    579
+   ]
+  },
+  "shift_norefactor": {
+   "text": "shifted start, refactor every step",
+   "n": 5,
+   "successes": 5,
+   "iters_mean": 5.947610564368967,
+   "pooled": {
+    "steps": 2841,
+    "mean_ms": 264.6495667018655,
+    "median_ms": 188.98,
+    "p95_ms": 637.964,
+    "max_ms": 2941.27,
+    "within_budget": 0.010911650827173531
+   },
+   "trials": [
+    3001,
+    3002,
+    3003,
+    3004,
+    3005
+   ],
+   "vs_laptop": {
+    "trials": 5,
+    "same_success": 5,
+    "same_iteration_share": 1.0
+   },
+   "steps_per_landing": [
+    577,
+    574,
+    530,
+    581,
+    579
+   ]
+  },
+  "prev_reuse": {
+   "text": "previous solution, factor reuse",
+   "n": 5,
+   "successes": 5,
+   "iters_mean": 8.747861426064533,
+   "pooled": {
+    "steps": 2841,
+    "mean_ms": 244.27240408306932,
+    "median_ms": 64.092,
+    "p95_ms": 1075.232,
+    "max_ms": 4278.12,
+    "within_budget": 0.6402675114396339
+   },
+   "trials": [
+    3001,
+    3002,
+    3003,
+    3004,
+    3005
+   ],
+   "vs_laptop": {
+    "trials": 5,
+    "same_success": 5,
+    "same_iteration_share": 1.0
+   },
+   "steps_per_landing": [
+    577,
+    574,
+    530,
+    581,
+    579
+   ]
+  },
+  "prev_norefactor": {
+   "text": "previous solution, refactor every step",
+   "n": 5,
+   "successes": 5,
+   "iters_mean": 8.747861426064533,
+   "pooled": {
+    "steps": 2841,
+    "mean_ms": 328.35643470608943,
+    "median_ms": 189.333,
+    "p95_ms": 1089.731,
+    "max_ms": 4278.149,
+    "within_budget": 0.0017599436818021823
+   },
+   "trials": [
+    3001,
+    3002,
+    3003,
+    3004,
+    3005
+   ],
+   "vs_laptop": {
+    "trials": 5,
+    "same_success": 5,
+    "same_iteration_share": 1.0
+   },
+   "steps_per_landing": [
+    577,
+    574,
+    530,
+    581,
+    579
+   ]
+  }
+ },
+ "daqp": {
+  "reference": {
+   "steps": 591,
+   "landed": 1,
+   "pos_dev_m": 0.02708109605856915,
+   "touchdown_s": 59.1,
+   "optimal_steps": 591,
+   "total": {
+    "mean": 4091.206519458545,
+    "median": 5030.49,
+    "p95": 6504.482,
+    "max": 25075.425
+   },
+   "setup_median_ms": 260.71927777777773,
+   "solve_median_ms": 4769.773569444445,
+   "iters_median": 127.0,
+   "iters_mean": 110.65989847715736,
+   "iters_max": 646,
+   "tracking_median_ms": 5225.973,
+   "descent_median_ms": 123.01,
+   "wall_s": 2925.5286700725555
+  },
+  "daqp_laptop": {
+   "trial": 3001,
+   "steps": 300,
+   "daqp64_optimal": 300,
+   "daqp32_optimal": 207,
+   "exit_flags64": [
+    1
+   ],
+   "exit_flags32": [
+    -4,
+    -2,
+    1
+   ],
+   "it64_mean": 128.29,
+   "it32_mean": 1891.49,
+   "it_fast_mean": 13.106666666666667,
+   "max_diff_fast_vs_daqp64_du0": 0.24180468171834946,
+   "max_diff_daqp32_vs_64_full": 100.58979797363281,
+   "max_diff_daqp32_vs_64_du0": 18.75783348083496,
+   "t64_ms_median": 0.41880000026139896,
+   "t32_ms_median": 1.1672500004351605,
+   "active_mean": 19.523333333333333,
+   "active_max": 54
+  },
+  "daqp_laptop_warm": {
+   "trial": 3001,
+   "steps": 300,
+   "daqp64_optimal": 300,
+   "daqp32_optimal": 207,
+   "exit_flags64": [
+    1
+   ],
+   "exit_flags32": [
+    -4,
+    -2,
+    1
+   ],
+   "it64_mean": 114.34333333333333,
+   "it32_mean": 1891.49,
+   "it_fast_mean": 13.106666666666667,
+   "max_diff_fast_vs_daqp64_du0": 0.24180712550878525,
+   "max_diff_daqp32_vs_64_full": 100.58979797363281,
+   "max_diff_daqp32_vs_64_du0": 18.75783348083496,
+   "t64_ms_median": 0.4319000017858343,
+   "t32_ms_median": 1.1251999985688599,
+   "active_mean": 19.523333333333333,
+   "active_max": 54
+  }
+ }
+}

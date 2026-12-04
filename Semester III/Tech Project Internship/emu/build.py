@@ -65,11 +65,12 @@ def net_dir(variant):
     return None
 
 
-def build(target, variant, extra=(), tag=""):
+def build(target, variant, extra=(), tag="", fast_math=True):
+    """fast_math=False builds without -ffast-math (used by emu/rounding_test.py)"""
     t = TARGETS[target]
     src, defs, vec = VARIANTS[variant]
     out = os.path.join(HERE, "build", f"{variant}{tag}_{target}.elf")
-    cmd = [GCC, *t["cpu"], "-mthumb", "-O2", "-ffast-math", "-std=gnu++11",
+    cmd = [GCC, *t["cpu"], "-mthumb", "-O2", *(["-ffast-math"] if fast_math else []), "-std=gnu++11",
            "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics",
            "-ffunction-sections", "-fdata-sections",
            f"-DCPU_HZ={t['hz']}u", f"-DUART_BASE=0x{t['uart']:X}u", "-DMPCF_NO_COUNT",

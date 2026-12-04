@@ -20,5 +20,5 @@ as its MATLAB reference, so the two folders are expected to sit side by side.
 
 Reference paper: O. Prochazka, F. Novak, T. Baca, P. M. Gupta, R. Penicka and
 M. Saska, "Model predictive control-based trajectory generation for agile landing
-of an unmanned aerial vehicle on a moving boat," Ocean Engineering, vol. 318,
+of an unmanned aerial vehicle on a moving boat," Ocean Engineering, vol. 313,
 p. 119164, 2024. doi: 10.1016/j.oceaneng.2024.119164

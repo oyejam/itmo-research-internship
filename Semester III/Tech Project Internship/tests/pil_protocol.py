@@ -67,6 +67,43 @@ def pack_response(du, cycles, iters):
     return RESP_MAGIC + payload + bytes([_xor(payload)])
 
 
+CTRL_MAGIC = b"\xAA\x57"          # host to board: control frame
+ACK_MAGIC = b"\xAA\x58"           # board to host: 0xAA 0x58 0x01 (3 bytes)
+CTRL_RESET = 1                    # cmd 1: reset solver state, set warm start (a) and factor reuse (b)
+
+
+def pack_control(cmd, a=0, b=0):
+    body = struct.pack("<iii", int(cmd), int(a), int(b))
+    return CTRL_MAGIC + body + bytes([_xor(body)])
+
+
+DAQP_REQ_MAGIC = b"\xAA\x59"      # host to board: QP for the DAQP comparison firmware
+DAQP_RESP_MAGIC = b"\xAA\x5A"
+NV = EMBED_N * NU                  # decision variables of the condensed QP (56)
+_DAQP_RESP_FMT = "<%df I I i i" % NU
+DAQP_RESP_LEN = 2 + struct.calcsize(_DAQP_RESP_FMT) + 1
+
+
+def pack_daqp_request(duMax, f, H):
+    """duMax, f[NV], H[NV,NV] (only the lower triangle is sent, packed by rows), all float32."""
+    parts = [struct.pack("<f", float(duMax)), struct.pack("<%df" % NV, *[float(v) for v in f])]
+    for i in range(NV):
+        parts.append(struct.pack("<%df" % (i + 1), *[float(v) for v in H[i, :i + 1]]))
+    payload = b"".join(parts)
+    return DAQP_REQ_MAGIC + payload + bytes([_xor(payload)])
+
+
+def pack_daqp_response(z, setup, solve, iters, flag):
+    payload = struct.pack(_DAQP_RESP_FMT, *[float(v) for v in z[:NU]], int(setup) & 0xFFFFFFFF,
+                          int(solve) & 0xFFFFFFFF, int(iters), int(flag))
+    return DAQP_RESP_MAGIC + payload + bytes([_xor(payload)])
+
+
+def unpack_daqp_response(payload):
+    v = struct.unpack(_DAQP_RESP_FMT, payload)
+    return list(v[:NU]), v[NU], v[NU + 1], v[NU + 2], v[NU + 3]   # du, setup, solve, iters, flag
+
+
 def unpack_response(payload):
     vals = struct.unpack(_RESP_FMT, payload)
     du = list(vals[:NU]); cycles = vals[NU]; iters = vals[NU + 1]

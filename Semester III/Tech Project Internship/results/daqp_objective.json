@@ -1,0 +1,12 @@
+{
+ "trial": 3001,
+ "steps": 300,
+ "fast_lower_steps": 240,
+ "fast_higher_steps": 0,
+ "gap_min": -0.1316760308600351,
+ "gap_max": 1.5273690223693848e-07,
+ "rel_gap_max": 0.0008126263895012778,
+ "median_abs_J": 2071.8203303756814,
+ "max_abs_z_difference": 0.4806548058986664,
+ "duMax": 0.35
+}

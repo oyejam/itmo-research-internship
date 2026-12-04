@@ -8,7 +8,7 @@ import uuid
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BUILD = os.path.join(HERE, "..", "cpp", "build")
+BUILD = os.environ.get("MPC_BUILD_DIR") or os.path.join(HERE, "..", "cpp", "build")   # MPC_BUILD_DIR: other build of the solver
 
 N = 14
 NDU = N * 4

@@ -75,14 +75,37 @@ static void read_exact(uint8_t *dst, int n) {
     }
 }
 
-/* Wait for the 2-byte request magic. */
-static void wait_magic() {
+/* Wait for a frame magic; returns the second magic byte (0x55 request, 0x57 control). */
+static const uint8_t CTRL_MAGIC1 = 0x57;
+static const uint8_t ACK_MAGIC1 = 0x58;
+static uint8_t wait_magic() {
     uint8_t b;
     for (;;) {
         read_exact(&b, 1);
         if (b != REQ_MAGIC0) continue;
         read_exact(&b, 1);
-        if (b == REQ_MAGIC1) return;
+        if (b == REQ_MAGIC1 || b == CTRL_MAGIC1) return b;
+    }
+}
+
+/* Control frame (host to board): 0xAA 0x57, int32 cmd, int32 a, int32 b, XOR checksum.
+ *   cmd 1: reset the solver state and set the warm start (a: 0 previous, 1 shifted) and the
+ *          factor reuse (b: 0 off, 1 on). Used to start every landing from the same state and
+ *          to run the solver ablations without reflashing.
+ * The board answers 0xAA 0x58 0x01. A board running the older firmware ignores the frame. */
+static void handle_control() {
+    uint8_t body[12];
+    read_exact(body, 12);
+    uint8_t chk; read_exact(&chk, 1);
+    if (chk != xorsum(body, 12)) return;
+    int32_t cmd, a, b;
+    memcpy(&cmd, body, 4); memcpy(&a, body + 4, 4); memcpy(&b, body + 8, 4);
+    if (cmd == 1) {
+        mpcf_reset();
+        mpcf_configure(a, 1.0f, b, 0.97f);
+        mpcf_configure_constraints(FAST_RHO, FAST_MARGIN, 12);
+        const uint8_t ack[3] = { RESP_MAGIC0, ACK_MAGIC1, 0x01 };
+        Serial.write(ack, 3);
     }
 }
 
@@ -97,7 +120,7 @@ void setup() {
 }
 
 void loop() {
-    wait_magic();
+    if (wait_magic() == CTRL_MAGIC1) { handle_control(); return; }
     read_exact(reqbuf, REQ_PAYLOAD);
     uint8_t chk; read_exact(&chk, 1);
     if (chk != xorsum(reqbuf, REQ_PAYLOAD)) return;   /* drop corrupt frame */

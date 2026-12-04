@@ -18,6 +18,7 @@ __pycache__/
 # Build output
 Semester III/Tech Project Internship/cpp/build/
 Semester III/Tech Project Internship/firmware/.pio/
+Semester III/Tech Project Internship/daqp_bench/build/
 *.o
 *.obj
 *.elf
