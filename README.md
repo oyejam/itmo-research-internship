@@ -10,7 +10,7 @@ on a low-cost microcontroller.
 
 | Folder | Content |
 |---|---|
-| `Semester I/` | Uncertainty-aware MPC for constrained nonlinear UAV landing: report, LaTeX source, and the preparatory MuJoCo assignment. |
+| `Semester I/` | Uncertainty-aware MPC for constrained nonlinear UAV landing: report and LaTeX source. |
 | `Semester II/` | MATLAB/Simulink reproduction of Prochazka et al. (2024), the MPC with Forcing Attitude Alignment. Sources, results, report, notes. See `Semester II/README.md`. |
 | `Semester III/` | Embedded C++ implementation on an STM32F103, processor-in-the-loop validation, real-time analysis, and the cumulative thesis. See `Semester III/README.md`. |
 | `Literature/` | Reference books and papers. Kept on the local disk only (not tracked by git). |

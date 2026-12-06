@@ -25,12 +25,12 @@ The original paper lands a multirotor UAV on the tilting deck of a moving USV by
 
 **What is reproduced**
 
-- 12-state hover-linearised UAV model (paper Eqs. 12–20), incl. the exact `B_p` input matrix.
-- Input-increment (Δu) augmented MPC with a **2 s / 20-step** horizon (Eqs. 21–32).
+- 12-state hover-linearised UAV model (paper Eqs. 12-20), incl. the exact `B_p` input matrix.
+- Input-increment (Δu) augmented MPC with a **2 s / 20-step** horizon (Eqs. 21-32).
 - Table 4 state/input weighting, including the FAA exponential terms (Eq. 33).
 - NAVIGATION / FOLLOW / LANDING mission state machine (paper Fig. 3).
-- 3-component Gerstner-wave USV deck predictor (Eqs. 34–35), Moderate-sea settings.
-- Paper-style touchdown plots and 100-run Monte Carlo statistics (cf. Figs. 7–9).
+- 3-component Gerstner-wave USV deck predictor (Eqs. 34-35), Moderate-sea settings.
+- Paper-style touchdown plots and 100-run Monte Carlo statistics (cf. Figs. 7-9).
 
 ## Folder structure
 
@@ -52,11 +52,10 @@ Semester II/
 ├── simulink/
 │   └── uav_landing_mpc_faa_model.slx
 ├── results/                 # simulation outputs
-│   ├── figures/             # single-trial & Monte Carlo PNGs
+│   ├── figures/             # single-trial and Monte Carlo PNGs, MATLAB .fig files
 │   ├── monte_carlo_metrics.mat
 │   ├── monte_carlo_summary.txt / .csv
-│   ├── single_trial_result.mat
-│   └── SIMULATION OF RESEARCH figures/   # MATLAB .fig files of the final run
+│   └── single_trial_result.mat
 ├── report/                  # Semester II report (Abstract + Ch. 1-5 + refs)
 │   ├── main.tex             # LaTeX source
 │   └── Oyetunde_Jamiu_Olaide_MPC_Landing_of UAV_2026.pdf   # compiled report
@@ -64,9 +63,7 @@ Semester II/
 │   ├── references_verified.md            # verified IEEE references (DOI links)
 │   ├── reverse_engineering_report.md
 │   ├── paper_alignment_notes.md          # paper section/equation to code map
-│   ├── reverse_engineered_mathematical_model.tex   # standalone model write-up
-│   └── working_notes/                    # text extracted from the paper
-└── archive_earlier_drafts/               # superseded June 2026 draft files
+│   └── reverse_engineered_mathematical_model.tex   # standalone model write-up
 ```
 
 The reference paper and the other literature are in `../Literature/`; the
@@ -139,7 +136,7 @@ The compiled report is committed as [`report/Oyetunde_Jamiu_Olaide_MPC_Landing_o
 cd report
 pdflatex main && pdflatex main
 ```
-The report is a university-thesis-style document (each chapter starts on a new page): Abstract + Chapters 1–5 + IEEE references with DOI links.
+The report is a university-thesis-style document (each chapter starts on a new page): Abstract + Chapters 1-5 + IEEE references with DOI links.
 
 ## Fidelity & scope
 
@@ -153,7 +150,7 @@ If you use this reproduction, please cite the **original paper**:
 
 To cite **this reproduction**:
 
-> O. J. Oyetunde, *Reverse-Engineering Reproduction of Model Predictive Control–Based Trajectory Generation for Agile Landing of a UAV on a Moving Boat*, Research Internship Report (Semester II), ITMO University, Saint Petersburg, Russia, 2026. Available: https://github.com/oyejam/itmo-research-internship
+> O. J. Oyetunde, *Reverse-Engineering Reproduction of Model Predictive Control-Based Trajectory Generation for Agile Landing of a UAV on a Moving Boat*, Research Internship Report (Semester II), ITMO University, Saint Petersburg, Russia, 2026. Available: https://github.com/oyejam/itmo-research-internship
 
 This repository builds on the author's previous-semester report, *"Uncertainty-Aware Model Predictive Control for Constrained Nonlinear Systems: A UAV Landing Case Study"* (ITMO, 2026), kept in the `Semester I/` folder of the project.
 
