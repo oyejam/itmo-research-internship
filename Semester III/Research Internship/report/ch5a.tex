@@ -1,0 +1,346 @@
+\section{The Test Bed and the Controller with a Perfect Forecast (Phase 1)}\label{sec:r-testbed}
+
+\subsection{Sea and vessel}
+The sea realisation was checked against its spectrum (Figure~\ref{fig:spectrum}) and against the theory of random waves. For a record of 6~h at $H_s=2.0$~m, $T_p=7$~s with 200 components, the significant wave height was 1.998~m, the peak period
+6.98~s, the mean wave height 1.226~m against the Rayleigh value 1.218~m (3832 waves), the directional spread 20.7 degrees against the large-$s$ limit 20.9 degrees for $s=15$, and the mean direction 39.6
+degrees against 40.0. The 120-component sea used in the landings was checked on three seeds of 6~h: $H_s$ 2.000 to 2.001~m, mean wave height about 1\,\% above the Rayleigh value, skewness within 0.01 of zero and kurtosis 2.94 to 2.98, so the surface is
+Gaussian as required. The band of 0.5 to 4.0~rad/s that the components cover holds 96.8 to 99.8\,\% of the energy of the full spectrum.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{phase1_sea_spectrum.png}
+\caption{Spectrum estimated from a 6~h record (averaged segments) against the JONSWAP target, $H_s=2.0$~m, $T_p=7$~s.}
+\label{fig:spectrum}
+\end{figure}
+
+The vessel statistics are in Table~\ref{tab:vessel}. The heave standard deviation is close to $H_s/4$, as for the surface elevation. The deck motion of the paper (three Gerstner waves) is of the size of the $H_s$ 2 and 3~m seas, and its
+pitch is slightly larger than in any of the new seas (Figure~\ref{fig:deckcompare}). The monohull rolls about twice as much as the catamaran. The hull parameters are assumed and the model was not compared with measured ship motion; its checks are physical
+(the response tends to the wave elevation and slope at low frequency, the response variance equals the integral of the squared RAO times the spectrum, and the velocities are the time derivatives of the positions). Figure~\ref{fig:rao} shows the response curves of the two hulls.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{phase1_rao.png}
+\caption{Response amplitude operators of the catamaran (solid) and the monohull (dashed) for head, oblique and beam seas: heave per metre of wave, and roll and pitch per unit of wave slope.}
+\label{fig:rao}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Standard deviation of the deck motion, 8 runs of 15~min per sea.}
+\label{tab:vessel}
+\small
+\begin{tabular}{p{0.22\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.21\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.17\linewidth}}
+\toprule
+Sea & heave (m) & roll, catamaran / monohull (deg) & pitch (deg) & vertical speed (m/s) \\
+\midrule
+$H_s$ 0.5, $T_p$ 3.5 & 0.10 & 2.1 / 5.3 & 1.7 & 0.20 \\
+$H_s$ 1.0, $T_p$ 5.0 & 0.23 & 2.6 / 6.2 & 2.2 & 0.34 \\
+$H_s$ 2.0, $T_p$ 7.0 & 0.49 & 3.1 / 6.6 & 2.8 & 0.53 \\
+$H_s$ 3.0, $T_p$ 8.7 & 0.74 & 3.2 / 6.6 & 3.0 & 0.66 \\
+paper, 3 Gerstner waves & 0.38 & 1.3 & 3.7 & 0.48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{phase1_deck_compare.png}
+\caption{Deck height and pitch over 90~s: the three Gerstner waves of the paper and the JONSWAP sea ($H_s$ 2~m, $T_p$ 7~s) on the catamaran.}
+\label{fig:deckcompare}
+\end{figure}
+
+\subsection{Vehicle and tracker}
+With lag and drag switched off, the numerical Jacobian of the nonlinear model at hover equals the matrices of the paper: the largest difference is $4.9\times10^{-6}$ (entries up to 9.8) and $1.7\times10^{-5}$ (entries up to 34). The nonlinear vehicle
+therefore contains the paper's model exactly. The linearisation error grows with the tilt: after 1~s of random rotor commands the position error is 3.7\,\% of the distance flown at a peak tilt of 7 degrees, 7.4\,\% at 15, 18.5\,\% at 37 and 36\,\% at 77 degrees. The
+paper's controller plans tilts up to 45 degrees in the approach, where its internal model is wrong by about a fifth of the distance covered. The tracker has a 7.6\,\% overshoot (horizontal) and 8.7\,\% (vertical) on a 0.5~m step, and holds the hover in a mean wind of 4.5~m/s with
+turbulence to 1.2~cm RMS and 3.1 degrees peak tilt (Figure~\ref{fig:tracker}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{phase1_uav_tracker.png}
+\caption{Tracker checks: step of 0.5~m in $x$ and in $z$, the attitude during the $x$ step, and the hover in a mean wind of 4.5~m/s with turbulence.}
+\label{fig:tracker}
+\end{figure}
+
+\subsection{Reproduction and the ladder}
+On the linear plant with the paper's Gerstner sea, trial~1 (start at $(-42,-18,2)$), the controller lands in 387 steps with a horizontal error of 0.0607~m and a vertical speed of $-0.307$~m/s relative to the deck. These are the numbers of the Tech Project oracle and of the MATLAB reproduction.
+
+B0 was then run with a perfect forecast on the plants R0 to R6 and on a variant H without the heading-frame transformation, in four seas, 40 landings per cell. Under the paper's criterion and the strict one (which equals the standard level of Table~\ref{tab:levels}), all
+21 cells of R0 to R5 had 40 of 40 landings. R6 (measurement noise) had 40, 39, 40 and 39 of 40 (pooled 158 of 160, interval 95.6 to 99.9\,\%), and H had 40, 40, 40 and 39 (159 of 160). Pooled over the nonlinear rungs R2 to R5, 640 of 640 landed (lower 95\,\% limit 99.4\,\%).
+All three failures are tumbles during the approach, 5 to 8.5~s into the flight with the vehicle more than 10~m from the deck, pitching 35 to 45 degrees before the roll ran away. They are not landing failures.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{phase1_ladder.png}
+\caption{Success of B0 with a perfect forecast on the plants R1 to R6 and H (40 landings per cell, exact 95\,\% intervals), under the criterion of the paper (left) and the standard level (right).}
+\label{fig:ladder}
+\end{figure}
+
+The touchdown quality is good: the median horizontal error is 0.04 to 0.07~m up to R5 and 0.16 to 0.20~m in R6, the median tilt mismatch is below 0.5 degrees up to R5 and 1.6 to 1.9 degrees in R6, and the median vertical speed relative to the deck is 0.32 to 0.39~m/s in every rung.
+
+Reading this result requires three cautions. With a rate this high, no difference smaller than about 9 points can be seen in a cell of 40, or 0.6 points in the pooled 640. Measurement noise is the first effect that is visible, as a threefold rise in the touchdown error and a fivefold rise in the tilt mismatch, although
+not in the success rate. And the heading-frame transformation showed no benefit in these scenarios; it stays in the code and is not claimed as a result. The cause of the approach tumbles was not found; a plausible one is the mismatch between the 45 degrees of planned roll and pitch and the 35 degree total tilt limit of the tracker under noisy attitude measurements, but this was not tested.
+
+The test bed passes its go test: B0 lands about 99\,\% of the time with a perfect forecast (957 of 960 on the nonlinear rungs, lower limit 99.1\,\%), so a lower success rate under a forecast with error can be attributed to the forecast.
+
+\section{The Cost of Forecast Error (Phase 2)}\label{sec:r-forecast}
+
+\subsection{Error of the realistic forecasters}
+Table~\ref{tab:forecasterr} gives the error of the two realistic forecasters (20 realisations of 15~min per sea and hull) and Figure~\ref{fig:fcerr} the equivalent $\rho$ in all seas. R-AR has an equivalent $\rho$ of 0.54 to 0.91 in every sea and hull, so it is only moderately better than a forecast that
+says the deck stays at its mean ($\rho=1$). R-hold is much worse because the extrapolation of a noisy rate over 2~s, a large part of a wave period, is poor; its error grows faster than linearly with the lead. A check of the R-AR setting on other seeds (orders 20 to 100, windows 120 and 300~s) gave equivalent $\rho$ of
+0.37 to 0.72 for the largest setting against 0.46 to 0.81 for the one used, with the gain mostly in heave, so the setting does not change the picture; the observation noise limits roll and pitch more.
+
+\begin{table}[H]
+\centering
+\caption{Forecast error of the realistic forecasters, catamaran, $H_s$ 3.0~m.}
+\label{tab:forecasterr}
+\small
+\begin{tabular}{p{0.12\linewidth}>{\centering\arraybackslash}p{0.31\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.17\linewidth}}
+\toprule
+Forecaster & heave RMS at 0.5 / 1 / 1.5 / 2 s (m) & roll at 2 s (deg) & pitch at 2 s (deg) & equivalent $\rho$ (heave, roll, pitch) \\
+\midrule
+R-AR & 0.08 / 0.19 / 0.33 / 0.43 & 2.5 & 2.1 & 0.59, 0.77, 0.70 \\
+R-hold & 0.13 / 0.41 / 0.80 / 1.27 & 14.4 & 11.9 & 1.72, 4.52, 4.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{phase2_forecast_error.png}
+\caption{Equivalent $\rho$ (RMS error at 2~s over the standard deviation of the coordinate) of R-hold (dashed) and R-AR (solid) against $H_s$, for both hulls.}
+\label{fig:fcerr}
+\end{figure}
+
+\subsection{The reference and the dose response}
+F0 landed 100 of 100 at each of $H_s$ 0.5, 1.0, 2.0 and 3.0~m in screening and 500 of 500 at $H_s$ 2.0 and 3.0 in confirmation, with no tumble and no crash. Its tight-level success is 99.2\,\% at $H_s$ 2.0 and 99.0\,\% at 3.0. This fixed the gate level at tight before any other cell was analysed.
+
+With the synthetic error the tight-level success at $H_s$ 3.0 falls from 100\,\% ($\rho$ 0.05) to 88 (0.2), 67 (0.4), 53 (0.8), 26 (1.6) and 16\,\% (3.2). At $H_s$ 1.0 it falls later (82\,\% at $\rho$ 0.8, 56 at 1.6, 28 at 3.2), because the same $\rho$ is a smaller absolute error in a calmer sea.
+Standard-level failures appear at $\rho$ 0.8 at $H_s$ 3.0 (12 points) and the first loose-level failure at 1.6 (one timeout); at 3.2, 9 of 100 did not land (5 crashes and 4 timeouts). R-AR, at its measured $\rho$ of 0.69 at $H_s$ 3.0, has 64\,\% tight success, between the synthetic values at 0.4 and 0.8
+(Figure~\ref{fig:screen}). The agreement is partly a coincidence of totals (Section~\ref{sec:r-step0}). The synthetic scale does not predict R-hold: at a nominal $\rho$ of 3.4 it has 51\,\% tight success, where synthetic $\rho$ 3.2 gives 16\,\%. The synthetic error grows linearly with the lead, R-hold faster than linearly, so for
+the same value at 2~s R-hold is smaller early in the horizon. One number per forecaster is a good summary only for forecasters of similar error shape.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{phase2_screen.png}
+\caption{Success against the synthetic error $\rho$ at three levels (lines) and the two realistic forecasters at their measured $\rho$ (open markers), $H_s$ 1.0 and 3.0~m, 100 landings per cell.}
+\label{fig:screen}
+\end{figure}
+
+\subsection{The gate}
+Table~\ref{tab:gate} gives the confirmation: 500 paired landings per cell, seeds 3000 to 3499. The gate contrast of Chapter~\ref{ch:method} holds in all four realistic cells, with intervals that exclude zero, and it reproduces the screening result (R-AR $+33$ and $+36$, R-hold $+44$ and $+49$ points). Figure~\ref{fig:conf2} shows the success rates.
+
+\begin{table}[H]
+\centering
+\caption{Failure rate of the forecaster minus that of F0 in percentage points (95\,\% bootstrap interval), 500 paired landings, catamaran.}
+\label{tab:gate}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Cell & tight level & standard level & loose level & landed \\
+\midrule
+R-AR, $H_s$ 2.0 & $+28.8$ (24.8 to 32.8) & $+0.4$ (0.0 to 1.0) & 0 & 500 of 500 \\
+R-AR, $H_s$ 3.0 & $+37.2$ (32.8 to 41.6) & $+1.4$ (0.4 to 2.6) & 0 & 500 of 500 \\
+R-hold, $H_s$ 2.0 & $+46.8$ (42.2 to 51.2) & $+4.0$ (2.4 to 5.8) & 0 & 500 of 500 \\
+R-hold, $H_s$ 3.0 & $+54.8$ (50.4 to 59.2) & $+6.4$ (4.4 to 8.6) & 0 & 500 of 500 \\
+S, $\rho$ 0.2, $H_s$ 3.0 & $+7.0$ (4.6 to 9.6) & 0.0 & 0 & 500 of 500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{fig_phase2_confirm.png}
+\caption{Tight-level success in the confirmation (500 landings per cell, exact 95\,\% intervals): F0 99.2 and 99.0\,\%, R-AR 70.4 and 61.8\,\%, R-hold 52.4 and 44.2\,\%, synthetic $\rho$ 0.2 at $H_s$ 3.0, 92.0\,\%.}
+\label{fig:conf2}
+\end{figure}
+
+At touchdown (Table~\ref{tab:touchdown}), the position error of R-AR is about three times that of F0 (paired mean difference $+0.126$~m, interval 0.116 to 0.137), the normal speed rises by 0.064~m/s (0.054 to 0.075) and its tail by about 0.2~m/s. The F0 touchdown speed has a worst case of 0.41~m/s, close
+below the 0.5~m/s of the tight level, so a modest rise puts many landings above it. At the tight level and $H_s$ 3.0, R-AR fails the position limit in 79 and the normal speed limit in 136 of 500 landings (a landing can fail on both). Tilt is almost never the cause.
+
+\begin{table}[H]
+\centering
+\caption{Touchdown quantities of the landings that landed, $H_s$ 3.0~m, confirmation: median / 95th percentile.}
+\label{tab:touchdown}
+\small
+\begin{tabular}{p{0.12\linewidth}>{\centering\arraybackslash}p{0.17\linewidth}>{\centering\arraybackslash}p{0.17\linewidth}>{\centering\arraybackslash}p{0.17\linewidth}>{\centering\arraybackslash}p{0.17\linewidth}}
+\toprule
+Cell & position error (m) & normal speed (m/s) & horizontal speed (m/s) & tilt mismatch (deg) \\
+\midrule
+F0 & 0.053 / 0.126 & 0.368 / 0.413 & 0.115 / 0.340 & 0.44 / 1.02 \\
+R-AR & 0.162 / 0.410 & 0.418 / 0.624 & 0.143 / 0.380 & 0.64 / 1.57 \\
+R-hold & 0.221 / 0.500 & 0.389 / 0.680 & 0.208 / 0.564 & 1.03 / 3.16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dependence on the success limits}
+The size of the effect depends strongly on the limits at which it is measured (Table~\ref{tab:sweep2}, Figure~\ref{fig:sweep2}). For R-AR the margin of 5 points is kept up to about 1.25 times the tight limits and is gone at 1.5 times ($+1.0$ at $H_s$ 2.0, $+2.4$ at $H_s$ 3.0). For R-hold it holds up to 1.5 times at $H_s$ 2.0 ($+10.2$) and
+up to 1.67 at $H_s$ 3.0 ($+6.4$). At the loose limits of the paper there is no effect on the catamaran, with zero loose-level failures in 2400 landings of the two realistic forecasters. The conclusion is therefore that forecast error costs the precision and the softness of the touchdown on the catamaran, and does not cause
+crashes. The tight level was fixed from the F0 touchdown speed before the data and is not an engineering requirement.
+
+\begin{table}[H]
+\centering
+\caption{Difference from F0 in failure points when all four tight limits are multiplied by $k$ ($H_s$ 3.0, confirmation).}
+\label{tab:sweep2}
+\small
+\begin{tabular}{cccc}
+\toprule
+$k$ & limits (m, m/s, m/s, deg) & R-AR & R-hold \\
+\midrule
+1.0 & 0.30, 0.50, 0.50, 4.0 & $+37.2$ & $+54.8$ \\
+1.25 & 0.38, 0.63, 0.63, 5.0 & $+11.6$ & $+26.8$ \\
+1.5 & 0.45, 0.75, 0.75, 6.0 & $+2.4$ & $+13.6$ \\
+1.67 & 0.50, 0.84, 0.84, 6.7 & $+1.2$ & $+6.4$ \\
+2.0 & 0.60, 1.0, 1.0, 8.0 & $+0.4$ & $+2.2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{phase2_threshold_sweep.png}
+\caption{Success of F0, R-AR and R-hold when all tight limits are scaled by a factor $k$ (left) and when only the normal-speed limit is changed (right), confirmation cells.}
+\label{fig:sweep2}
+\end{figure}
+
+\subsection{Horizon and other plants}
+The horizon was varied in single screening cells at $H_s$ 3.0 (Table~\ref{tab:horizon}). A shorter horizon is worse for both forecasters, and the gap between F0 and R-AR is largest there. A longer horizon than the paper's does not help R-AR. With measurement noise (R6) the effect has the same size (R-AR $+42$ points, R-hold $+51$) and one landing crash occurred in each realistic cell. On the monohull, F0 itself does not meet the standard level in 16\,\% of the landings (roll 6.6 degrees RMS, so the tilt limit binds), and the forecast error adds
+20 points at the standard level for R-AR and 9 for R-hold, and lowers the loose-level success to 93 and 98\,\%. On a harder deck the effect is therefore not confined to the tight level. These cells have 100 landings and are descriptive.
+
+\begin{table}[H]
+\centering
+\caption{Tight-level success against the horizon $N$ (steps of 0.1~s), $H_s$ 3.0~m, one cell of 100 landings each, and other plants (standard / tight).}
+\label{tab:horizon}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & F0 & R-AR & R-hold & \\
+\midrule
+$N=10$, tight & 93\,\% & 38\,\% & & \\
+$N=20$, tight & 100\,\% & 64\,\% & & \\
+$N=30$, tight & 98\,\% & 64\,\% & & \\
+R6 (noise), standard / tight & 100 / 94\,\% & 90 / 52\,\% & 84 / 43\,\% & \\
+monohull, standard / tight & 84 / 62\,\% & 64 / 18\,\% & 75 / 20\,\% & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Decision of Phase 2}
+The gate holds in confirmation for both realistic forecasters in both seas at the level that was fixed beforehand, and the synthetic error shows the dose response that a treatment of forecast uncertainty could act on. The decision of the protocol is a \textbf{pass}. It does not support a claim that forecast error
+makes catamaran landings fail at the criterion of the paper, a claim about the size of the effect that does not name its limits, or a claim about real vessels.
+
+\section{Which Part of the Forecast Error Causes the Loss}\label{sec:r-step0}
+Step 0 of Phase~3 puts the synthetic error ($\rho=0.7$) on one coordinate at a time (catamaran, $H_s$ 3.0, 100 landings, Table~\ref{tab:step0}). An error on the heave alone reproduces the whole loss (56\,\% tight success against 57\,\% for all three coordinates), and all of its failures are of normal speed (43 of 100). An error on roll or on pitch alone costs nothing at the tight level
+(99 and 100\,\%).
+
+\begin{table}[H]
+\centering
+\caption{Attribution of the loss at the tight level (catamaran, $H_s$ 3.0, 100 landings, seeds 2000 to 2099).}
+\label{tab:step0}
+\small
+\begin{tabular}{p{0.22\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.17\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.12\linewidth}>{\centering\arraybackslash}p{0.09\linewidth}}
+\toprule
+Forecast & tight success (\%) & difference from F0 (points) & fail position & fail normal speed & fail tilt \\
+\midrule
+F0 & 100 & 0 & 0 & 0 & 0 \\
+S $\rho$ 0.7, heave only & 56 & $+44$ (34 to 54) & 1 & 43 & 0 \\
+S $\rho$ 0.7, roll only & 99 & $+1$ (0 to 3) & 1 & 0 & 0 \\
+S $\rho$ 0.7, pitch only & 100 & 0 & 0 & 0 & 0 \\
+S $\rho$ 0.7, all three & 57 & $+43$ (33 to 53) & 1 & 42 & 0 \\
+R-AR (Phase 2) & 64 & $+36$ (27 to 46) & 20 & 26 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+R-AR has 26 failures of normal speed and also 20 failures of position, which the synthetic error does not produce (1 of 100). A direct measurement of its forecast explains this: R-AR extrapolates the horizontal position and the yaw of the deck at constant velocity, and at $H_s$ 3.0 the RMS error of that
+extrapolation is 0.11 and 0.16~m in $x$ and $y$ at 1~s and 0.41 and 0.57~m at 2~s, while the synthetic family leaves these coordinates exact. The loss therefore has two separate causes, the forecast of the heave and the forecast of the horizontal position, and the synthetic scale covers only the first. This step corrected the earlier reading of Phase~2, in which the position failures had been
+attributed to the heave, roll and pitch error, and the report of Phase~2 was amended. It also bounds what any margin on the vertical speed can recover: if all normal-speed failures were removed, the success of R-AR at $H_s$ 3.0 would still be limited by about 20 position failures in 100, to a best case of about 80\,\%.
+
+\section{Calibration of the Forecast Intervals}\label{sec:r-calibration}
+The coverage study (480 runs of 900~s, three estimators, four seas, two hulls) found that all three estimators are calibrated by the rule of Chapter~\ref{ch:method}: every coverage lies within 0.03 of 0.90, and the largest deviation is 0.004 for the Gaussian estimator and 0.001 for the adaptive ones. Table~\ref{tab:coverage} shows the coverage and
+width of the heave-rate interval.
+
+\begin{table}[H]
+\centering
+\caption{Coverage of the nominal 90\,\% interval of the heave rate and its mean radius, catamaran. aci: adaptive conformal, marginal; aci\_m: with three regimes; gauss: Gaussian radius from the running RMS. Worst regime deviation is the largest departure of the coverage in one tercile of the predicted deck vertical speed from 0.90.}
+\label{tab:coverage}
+\small
+\begin{tabular}{>{\centering\arraybackslash}p{0.07\linewidth}p{0.09\linewidth}>{\centering\arraybackslash}p{0.19\linewidth}>{\centering\arraybackslash}p{0.14\linewidth}>{\centering\arraybackslash}p{0.15\linewidth}>{\centering\arraybackslash}p{0.15\linewidth}}
+\toprule
+$H_s$ (m) & method & coverage at 0.5, 1, 1.5, 2 s & worst regime deviation & radius at 0.5 s (m/s) & radius at 2 s (m/s) \\
+\midrule
+1.0 & aci & 0.900 each & 0.022 & 0.189 & 0.426 \\
+1.0 & aci\_m & 0.900 to 0.901 & 0.002 & 0.187 & 0.404 \\
+1.0 & gauss & 0.901 to 0.902 & 0.007 & 0.183 & 0.387 \\
+3.0 & aci & 0.900 each & 0.029 & 0.335 & 0.599 \\
+3.0 & aci\_m & 0.900 to 0.901 & 0.002 & 0.333 & 0.583 \\
+3.0 & gauss & 0.899 to 0.901 & 0.016 & 0.326 & 0.555 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{phase3_calibration.png}
+\caption{Coverage (left) and mean radius (right) of the heave-rate interval at 2~s for the three estimators against $H_s$ (catamaran). Note the scale of the left axis: all coverages are within 0.002 of 0.90.}
+\label{fig:calibration}
+\end{figure}
+
+Three things must be read from this result. First, the marginal coverage of the adaptive estimator is 0.900 by construction (Chapter~\ref{ch:review}), so this check does not by itself show that the interval is informative. Second, the Gaussian estimator has no such guarantee and still covers within 0.004, so the forecast errors of R-AR in this
+simulated sea are close to Gaussian. This limits what an adaptive method can gain over a Gaussian one here, and it is a property of the simulated sea. Third, the worst regime deviation of the marginal adaptive version is 0.029 (largest at $H_s$ 3.0), below the 0.05 of the rule, so the Mondrian arm stays a screening ablation and was not added to the confirmation. At equal coverage the adaptive radius is wider than the Gaussian one (0.60 against
+0.56~m/s for the heave rate at 2~s, $H_s$ 3.0, catamaran; 0.62 against 0.58 on the monohull), so the Gaussian margin is the stronger competitor in landing time.
+
+\section{Tuning of the Margin}\label{sec:r-tuning}
+On the 30 tuning seeds B1 had 50\,\% tight success and a mean landing time of 35.7~s. The conformal arm over the grid of $v_{\text{floor}}$ and $H_{on}$ gave the results of Table~\ref{tab:tuning}. The rule chose $v_{\text{floor}}=0.3$~m/s and $H_{on}=2$~m (70\,\%, 38.6~s, the shortest time among the settings tied at 70\,\%), and then $\gamma=0.02$ (73\,\% against 70\,\% for 0.005 and 0.01).
+The three best results are one landing apart in 30, so the choice among them is not informative; the rule was followed because it was fixed beforehand. The floors of 0.1 and 0.2~m/s differ in only 4 of the 30 landings, which says that the floor is rarely the active bound once $H_{on}$ is 2~m. An $H_{on}$ of 4~m gave 67 to 73\,\% but at a landing time 20 to 22\,\% above B1, outside the limit. The tuning
+seeds were used to choose the setting, so the gain of P over B1 on them is not a result.
+
+\begin{table}[H]
+\centering
+\caption{Tuning of the conformal arm on seeds 6000 to 6029 ($H_s$ 3.0, catamaran, $\gamma=0.01$): tight success (\%) and mean landing time (s). B1: 50\,\% and 35.7~s.}
+\label{tab:tuning}
+\small
+\begin{tabular}{lccc}
+\toprule
+$v_{\text{floor}}$ (m/s) & $H_{on}=2$ m & $H_{on}=3$ m & $H_{on}=4$ m \\
+\midrule
+0.1 & 70, 38.7 & 60, 41.2 & 73, 43.6 \\
+0.2 & 70, 38.7 & 60, 41.2 & 73, 43.5 \\
+0.3 & 70, 38.6 & 67, 40.9 & 67, 43.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Screening of the Arms (Phase 3)}\label{sec:r-screen}
+Table~\ref{tab:screen} gives the screening cells (100 landings, seeds 2000 to 2099). At $H_s$ 2.0, P reaches 87\,\% against 66\,\% for B1 ($-21$ points, interval $-32$ to $-10$), but the constraint with a zero margin (C0) already reaches 80\,\% ($-14$, interval $-25$ to $-3$), and P is not clearly better than C0 ($-7$, interval $-17$ to $+3$),
+nor than B2 and B4 (within 3 points). At $H_s$ 3.0 the effect is small: P 69\,\%, B2 72\,\%, B4 70\,\%, C0 60\,\% and B1 64\,\%, and no contrast against B1 excludes zero. The landing time rises from 36.8~s (B1, $H_s$ 3.0) to 37.7~s (C0) and 39.6 to 39.8~s for P, B2 and B4 (8\,\% above B1, inside the limit of G3). The standard and loose levels
+do not change. P-M and P-vt show no effect. On the monohull C0, B2 and P are at 19, 20 and 18\,\% tight against 18\,\% for B1, no effect. Since the arms are better than B1 at $H_s$ 2.0, the confirmation was run for C0, B2, B4 and P as fixed in the protocol, and not for P only.
+
+\begin{table}[H]
+\centering
+\caption{Screening of Phase 3: tight success (\%) and mean landing time (s), 100 landings per cell.}
+\label{tab:screen}
+\small
+\begin{tabular}{lcccccccc}
+\toprule
+Sea & F0 & B1 & C0 & B2 & B4 & P & P-M & P-vt \\
+\midrule
+$H_s$ 2.0 & 99 & 66 & 80 & 85 & 84 & 87 & 87 & 82 \\
+ & 38.1 & 38.0 & 38.7 & 40.7 & 40.8 & 40.6 & 40.7 & 40.6 \\
+$H_s$ 3.0 & 100 & 64 & 60 & 72 & 70 & 69 & 69 & 68 \\
+ & 36.8 & 36.8 & 37.7 & 39.8 & 39.8 & 39.6 & 39.6 & 39.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The margin saturates.} With $v_{\lim}=0.5$~m/s and $v_{\text{floor}}=0.3$~m/s the margin can move the bound only between 0.5 and 0.3~m/s, that is by 0.2~m/s, while the 90\,\% radius of the heave rate is 0.19~m/s at 0.1~s, 0.30 at 0.4~s, 0.58 at 1~s and 0.66 at 2~s. The bound therefore sits at the floor from about the second or third lead for every method that issues a 90\,\% interval, and P, B2 and B4 differ only in the first one or two leads.
+The frontier shows it (Figure~\ref{fig:frontier}): at target coverages of 95 and 99\,\% the cells of P, B2 and B4 have identical touchdown quantities and the same 72\,\% success. Where they differ (coverage 50 and 70\,\%) the differences are within the noise of 100 landings (P at 70\,\%: 76\,\%, B2 69\,\%, B4 70\,\%). The screening cannot separate a calibrated margin from a constant or Gaussian one in this form of the constraint.
+The 90\,\% radius of the deck vertical speed forecast is larger than the tight speed limit itself beyond one second, which sets the limit on what a margin on this limit can do.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{phase3_frontier.png}
+\caption{Frontier at $H_s$ 3.0 (100 landings): tight success against mean landing time for P, B2 and B4 at target coverages of 50, 70, 90, 95 and 99\,\% (labels on P), with C0, B1 and F0. At 100 landings the 95\,\% interval of a success rate is about plus or minus 9 points.}
+\label{fig:frontier}
+\end{figure}

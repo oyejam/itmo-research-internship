@@ -1,0 +1,17 @@
+B1 on the tuning seeds: tight 0.50, mean landing time 35.7 s
+floor 0.1 H_on 2  tight 0.70  time 38.7 s
+floor 0.1 H_on 3  tight 0.60  time 41.2 s
+floor 0.1 H_on 4  tight 0.73  time 43.6 s
+floor 0.2 H_on 2  tight 0.70  time 38.7 s
+floor 0.2 H_on 3  tight 0.60  time 41.2 s
+floor 0.2 H_on 4  tight 0.73  time 43.5 s
+floor 0.3 H_on 2  tight 0.70  time 38.6 s
+floor 0.3 H_on 3  tight 0.67  time 40.9 s
+floor 0.3 H_on 4  tight 0.67  time 43.0 s
+chosen floor 0.3 H_on 2
+gamma 0.005  tight 0.70  time 38.6 s
+gamma 0.01  tight 0.70  time 38.6 s
+gamma 0.02  tight 0.73  time 38.5 s
+chosen gamma 0.02
+Hs 2.0  B4 table, mean landing-phase radius of vz: lead 0.1 s 0.182, 1 s 0.431, 2 s 0.657
+Hs 3.0  B4 table, mean landing-phase radius of vz: lead 0.1 s 0.186, 1 s 0.577, 2 s 0.663

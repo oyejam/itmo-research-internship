@@ -1,0 +1,142 @@
+\section{Confirmation (Phase 3)}\label{sec:r-confirm}
+The confirmation ran C0, B2, B4 and P at $H_s$ 2.0 and 3.0 on the catamaran, with 500 landings per cell on the seeds 3000 to 3499. B1 (R-AR without the relative constraint) and F0 are the Phase~2 confirmation cells on the same seeds, so every contrast is paired. All 4000 landings of the eight cells ended in a landing: none tumbled, crashed or timed out, so the success rates below are rates over 500 landings.
+The analysis is the one fixed in the protocol (Section~\ref{sec:m-stats}); the outcome is read from the decision rules G1 to G3 without change.
+
+\subsection{Success and landing time}
+Table~\ref{tab:confirm} gives the tight-level success and the mean landing time, and Figure~\ref{fig:confirm} shows the same numbers. At the standard and loose levels every arm is at 98 to 100\,\% and no contrast against B1 has an interval that excludes zero, so the differences lie in the tight level, as in Phase~2.
+
+\begin{table}[H]
+\centering
+\caption{Confirmation of Phase 3: tight success (\%, with the exact 95\,\% interval) and mean landing time (s), 500 landings per cell, catamaran.}
+\label{tab:confirm}
+\small
+\begin{tabular}{p{0.08\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.12\linewidth}>{\centering\arraybackslash}p{0.24\linewidth}>{\centering\arraybackslash}p{0.12\linewidth}}
+\toprule
+Arm & success at $H_s$ 2.0 & time (s) & success at $H_s$ 3.0 & time (s) \\
+\midrule
+F0 & 99.2 (98.0 to 99.8) & 38.0 & 99.0 (97.7 to 99.7) & 36.4 \\
+B1 & 70.4 (66.2 to 74.4) & 37.9 & 61.8 (57.4 to 66.1) & 36.3 \\
+C0 & 75.6 (71.6 to 79.3) & 38.7 & 63.2 (58.8 to 67.4) & 37.1 \\
+B2 & 85.6 (82.2 to 88.6) & 40.7 & 71.6 (67.4 to 75.5) & 39.2 \\
+B4 & 87.8 (84.6 to 90.5) & 40.8 & 72.4 (68.3 to 76.3) & 39.2 \\
+P & 86.2 (82.9 to 89.1) & 40.6 & 71.2 (67.0 to 75.1) & 39.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{phase3_confirm.png}
+\caption{Confirmation of Phase 3: tight success of the six arms with exact 95\,\% intervals, 500 landings per cell; the mean landing time is written at the foot of each bar.}
+\label{fig:confirm}
+\end{figure}
+
+Table~\ref{tab:contrast} gives the paired contrasts against B1 and, for P, against the other arms. Every arm that carries a margin (B2, B4, P) is better than B1 at both sea states, with intervals that exclude zero. The relative constraint with a zero margin (C0) is better than B1 by 5.2 points at $H_s$ 2.0, with an interval that reaches zero (McNemar $p=0.059$), and by 1.4 points at $H_s$ 3.0, which is within the noise.
+The gain of P over B1 is 15.8 points at $H_s$ 2.0 and 9.4 points at $H_s$ 3.0. Against the loss of Phase~2 (28.8 and 37.2 points between F0 and B1) this is a recovery of 55\,\% at $H_s$ 2.0 and 25\,\% at $H_s$ 3.0.
+
+\begin{table}[H]
+\centering
+\caption{Paired contrasts at the tight level, in points of failure rate (negative: the first arm fails less), with the 95\,\% bootstrap interval and the exact McNemar $p$ value, 500 paired landings.}
+\label{tab:contrast}
+\small
+\begin{tabular}{p{0.26\linewidth}>{\centering\arraybackslash}p{0.08\linewidth}>{\centering\arraybackslash}p{0.34\linewidth}>{\centering\arraybackslash}p{0.17\linewidth}}
+\toprule
+Contrast & $H_s$ & difference (interval) & $p$ \\
+\midrule
+C0 against B1 & 2.0 & $-5.2$ ($-10.4$ to $0.0$) & 0.059 \\
+ & 3.0 & $-1.4$ ($-7.0$ to $4.0$) & 0.67 \\
+B2 against B1 & 2.0 & $-15.2$ ($-20.0$ to $-10.2$) & $3.9\times10^{-9}$ \\
+ & 3.0 & $-9.8$ ($-15.2$ to $-4.4$) & $5.9\times10^{-4}$ \\
+B4 against B1 & 2.0 & $-17.4$ ($-22.2$ to $-12.6$) & $6.9\times10^{-12}$ \\
+ & 3.0 & $-10.6$ ($-16.2$ to $-5.2$) & $2.6\times10^{-4}$ \\
+P against B1 & 2.0 & $-15.8$ ($-20.6$ to $-11.0$) & $3.5\times10^{-10}$ \\
+ & 3.0 & $-9.4$ ($-14.8$ to $-3.8$) & $1.1\times10^{-3}$ \\
+\midrule
+P against C0 & 2.0 & $-10.6$ ($-15.2$ to $-6.0$) & $1.3\times10^{-5}$ \\
+ & 3.0 & $-8.0$ ($-13.6$ to $-2.4$) & $7.5\times10^{-3}$ \\
+P against B2 & 2.0 & $-0.6$ ($-2.8$ to $1.6$) & 0.72 \\
+ & 3.0 & $0.4$ ($-1.8$ to $2.6$) & 0.86 \\
+P against B4 & 2.0 & $1.6$ ($-0.4$ to $3.6$) & 0.18 \\
+ & 3.0 & $1.2$ ($-1.4$ to $3.8$) & 0.45 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Decision against the protocol}
+The rules of Section~\ref{sec:m-stats} give the following.
+\begin{itemize}
+\item \textbf{G1 holds} in both seas: P is better than B1 by 15.8 points (interval 11.0 to 20.6) at $H_s$ 2.0 and by 9.4 points (3.8 to 14.8) at $H_s$ 3.0, against the threshold of 5 points.
+\item \textbf{G3 holds}: the mean landing time of P is 7\,\% above B1 at $H_s$ 2.0 (40.6 against 37.9~s) and 8\,\% above at $H_s$ 3.0 (39.1 against 36.3~s), inside the limit of 15\,\%; against C0, B2 and B4 the ratio is between 1.00 and 1.05, inside the limit of 10\,\%, so no contrast is time-confounded and the frontier is not needed for the decision.
+\item \textbf{3a holds}: all estimators were calibrated (Section~\ref{sec:r-calibration}), and the coverage of the intervals used here confirms it (below).
+\item \textbf{G2 does not hold.} P is better than C0 (by 10.6 and 8.0 points, intervals that exclude zero), but it is not better than B2 or B4: the differences are $-0.6$ and $+0.4$ points against B2, and $+1.6$ and $+1.2$ points against B4, with intervals that contain zero and that reach about 3 points on either side.
+\end{itemize}
+The outcome by the protocol is therefore a \textbf{weak pass}: G1 and G3 hold for P, and P does not beat the Gaussian margin B2 or the constant margin B4. The gain comes from using a margin at all, and the calibration of the margin adds nothing that this experiment can detect. Section~\ref{sec:r-discussion} discusses why and what follows.
+
+\subsection{Where the gain comes from and what it costs}
+Table~\ref{tab:causes} counts the landings that miss the tight level by the limit they exceed (a landing can exceed more than one). The margin acts on what it is built for. The landings that exceed the normal speed limit fall from 101 to 24 at $H_s$ 2.0 and from 136 to 35 at $H_s$ 3.0 (76 and 74\,\% fewer), and the median touchdown normal speed falls from 0.40 and 0.42~m/s to 0.35 and 0.33~m/s (Table~\ref{tab:td}); the touchdown is then slower than that of F0 (0.37~m/s), that is, the controller is more careful than the one with perfect knowledge.
+What is left is mainly the position error: 44 and 118 landings of 500 exceed the tight position limit for P, against 0 and 4 for F0. At $H_s$ 3.0 the position failures of P (118) are more numerous than those of B1 (79). A reason that fits the data, but was not tested, is that the slower descent keeps the vehicle above the deck for about 2.8~s longer, which gives the horizontal error more time to enter the touchdown; the horizontal extrapolation of R-AR (Section~\ref{sec:r-step0}) is the likely origin of the error itself. So the margin removes most of the normal-speed share of the loss and leaves the horizontal share, as step~0 predicted.
+
+\begin{table}[H]
+\centering
+\caption{Landings of 500 that miss the tight level, by the limit exceeded. A landing may exceed several limits, so the columns can add up to more than the total. No landing exceeds the tilt limit.}
+\label{tab:causes}
+\small
+\begin{tabular}{p{0.07\linewidth}p{0.08\linewidth}>{\centering\arraybackslash}p{0.1\linewidth}>{\centering\arraybackslash}p{0.13\linewidth}>{\centering\arraybackslash}p{0.13\linewidth}>{\centering\arraybackslash}p{0.15\linewidth}>{\centering\arraybackslash}p{0.15\linewidth}}
+\toprule
+$H_s$ & Arm & miss & position & normal speed & horizontal speed & position only \\
+\midrule
+2.0 & F0 & 4 & 0 & 0 & 4 & 0 \\
+ & B1 & 148 & 49 & 101 & 6 & 43 \\
+ & C0 & 122 & 27 & 96 & 9 & 22 \\
+ & B2 & 72 & 47 & 30 & 6 & 38 \\
+ & B4 & 61 & 42 & 25 & 6 & 33 \\
+ & P & 69 & 44 & 24 & 10 & 37 \\
+3.0 & F0 & 5 & 4 & 0 & 1 & 4 \\
+ & B1 & 191 & 79 & 136 & 5 & 53 \\
+ & C0 & 184 & 74 & 123 & 7 & 57 \\
+ & B2 & 142 & 114 & 36 & 8 & 105 \\
+ & B4 & 138 & 110 & 37 & 8 & 100 \\
+ & P & 144 & 118 & 35 & 7 & 107 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Touchdown position error (m) and normal speed (m/s) of the landings that landed: median / 95th percentile.}
+\label{tab:td}
+\small
+\begin{tabular}{llcc}
+\toprule
+$H_s$ & Arm & position error & normal speed \\
+\midrule
+2.0 & F0 & 0.063 / 0.155 & 0.366 / 0.409 \\
+ & B1 & 0.140 / 0.355 & 0.404 / 0.612 \\
+ & C0 & 0.130 / 0.305 & 0.394 / 0.605 \\
+ & B2 & 0.143 / 0.351 & 0.340 / 0.508 \\
+ & B4 & 0.145 / 0.347 & 0.334 / 0.491 \\
+ & P & 0.139 / 0.347 & 0.347 / 0.493 \\
+3.0 & F0 & 0.053 / 0.126 & 0.368 / 0.413 \\
+ & B1 & 0.162 / 0.410 & 0.418 / 0.624 \\
+ & C0 & 0.166 / 0.401 & 0.406 / 0.620 \\
+ & B2 & 0.191 / 0.435 & 0.327 / 0.524 \\
+ & B4 & 0.195 / 0.428 & 0.326 / 0.518 \\
+ & P & 0.192 / 0.442 & 0.329 / 0.517 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The cost of the margin is time. The mean landing time of P is 2.7 to 2.9~s longer than that of B1 in both seas, and the paired difference has an interval of $\pm0.1$~s, so it is a systematic cost of the lower descent speed and not noise. The standard and loose levels do not change.
+
+\subsection{Coverage of the intervals used}
+The intervals that the controller used had the coverage the calibration promises. For P the coverage over the flight is 0.899 to 0.900 on all four channels (heave, heave rate, roll, pitch) in both seas, and 0.893 to 0.908 over the last steps before touchdown, where the margin matters. B2 (Gaussian) is at 0.897 to 0.901 in flight and 0.893 to 0.909 near touchdown, so the two estimators are equivalent in coverage, as in the calibration study. The constant table B4 is conservative in flight (0.916 to 0.983, because its radii come from the landing-phase means) and close to 0.90 near touchdown (0.890 to 0.929). The three margins are therefore of nearly the same size where it counts, which fits the equal outcomes.
+
+\subsection{Threshold sweep}
+Figure~\ref{fig:sweep} shows the success of all arms when the four tight limits are multiplied by a factor $k$, as in Phase~2, so that no statement rests on a single cutoff. Up to $k=1.0$ the ordering is the same: the three margin arms are together, C0 is between them and B1, and F0 is above; for larger factors the arms lie within the noise of one another. At $H_s$ 2.0 the gain of P over B1 is $-18.6$ points at $k=0.8$, $-15.8$ at $k=1.0$, $-4.4$ at $k=1.25$ and within 0.2 points of zero from $k=1.5$. At $H_s$ 3.0 it is $-14.6$, $-9.4$ and 0.0 at the same factors, and at $k=1.5$ P is 2.4 points worse than B1 (interval 0.4 to 4.6): when the limits are loose the margin has no normal-speed failures to remove and the slower descent only brings the position cost. The benefit lies near the tight limits and vanishes at the paper limits, like the loss itself in Phase~2.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{phase3_sweep.png}
+\caption{Threshold sweep of the confirmation cells: success rate against the factor $k$ on all four tight limits, 500 landings per cell.}
+\label{fig:sweep}
+\end{figure}

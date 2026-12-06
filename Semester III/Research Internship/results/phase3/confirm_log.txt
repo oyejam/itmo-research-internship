@@ -1,0 +1,8 @@
+C0_Hs2.0               landed 500 / 500  crash  0  timeout  0  906 s
+B2_Hs2.0               landed 500 / 500  crash  0  timeout  0  1011 s
+B4_Hs2.0               landed 500 / 500  crash  0  timeout  0  941 s
+P_Hs2.0                landed 500 / 500  crash  0  timeout  0  1000 s
+C0_Hs3.0               landed 500 / 500  crash  0  timeout  0  871 s
+B2_Hs3.0               landed 500 / 500  crash  0  timeout  0  972 s
+B4_Hs3.0               landed 500 / 500  crash  0  timeout  0  900 s
+P_Hs3.0                landed 500 / 500  crash  0  timeout  0  981 s

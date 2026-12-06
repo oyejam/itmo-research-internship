@@ -1,0 +1,115 @@
+{
+ "spectrum": {
+  "hs_target": 2.0,
+  "hs_from_record": 1.9983738207047474,
+  "tp_target": 7.0,
+  "tp_from_record": 6.976744186046512,
+  "tz_spectral": 5.610524541004478
+ },
+ "wave_heights": {
+  "n_waves": 3832,
+  "h_mean": 1.2258560386819415,
+  "h_13": 1.9357339289511915,
+  "rayleigh_h_mean": 1.2175969371314768,
+  "h_max": 4.221731136521397
+ },
+ "direction": {
+  "mean_deg": 39.55703165005962,
+  "std_deg": 20.720203954522564
+ },
+ "natural_frequencies_rad_s": {
+  "catamaran": [
+   5.789430023758816,
+   6.909828253706925,
+   6.65737644699658
+  ],
+  "monohull": [
+   5.002639303407752,
+   2.45270211098126,
+   5.7526307312896865
+  ]
+ },
+ "deck_statistics": {
+  "paper (3 Gerstner waves)": {
+   "heave_std": 0.3846498964093872,
+   "roll_std_deg": 1.337099135643585,
+   "pitch_std_deg": 3.736354963707111,
+   "vz_std": 0.4813669479949192,
+   "roll_rate_std_dps": 1.6879199721504574,
+   "pitch_rate_std_dps": 4.672972196406596,
+   "max_tilt_deg": 6.669492094808212
+  },
+  "Hs 0.5 Tp 3.5 catamaran": {
+   "heave_std": 0.10359092357932913,
+   "roll_std_deg": 2.057848181440306,
+   "pitch_std_deg": 1.6998170025272639,
+   "vz_std": 0.2001528135150801,
+   "roll_rate_std_dps": 5.310201508573385,
+   "pitch_rate_std_dps": 3.9556287354563304,
+   "max_tilt_deg": 10.334155856293155
+  },
+  "Hs 0.5 Tp 3.5 monohull": {
+   "heave_std": 0.10739837471522154,
+   "roll_std_deg": 5.258961654755564,
+   "pitch_std_deg": 1.7355791224707744,
+   "vz_std": 0.21551875171590137,
+   "roll_rate_std_dps": 12.4418487056131,
+   "pitch_rate_std_dps": 4.20355396232963,
+   "max_tilt_deg": 24.63171755706919
+  },
+  "Hs 1.0 Tp 5.0 catamaran": {
+   "heave_std": 0.23193362730472328,
+   "roll_std_deg": 2.5966940449228164,
+   "pitch_std_deg": 2.232639109576087,
+   "vz_std": 0.3350214288751244,
+   "roll_rate_std_dps": 5.741438672588079,
+   "pitch_rate_std_dps": 4.507034711019497,
+   "max_tilt_deg": 12.656579978281018
+  },
+  "Hs 1.0 Tp 5.0 monohull": {
+   "heave_std": 0.23343234516020242,
+   "roll_std_deg": 6.2016905848126385,
+   "pitch_std_deg": 2.25269653320296,
+   "vz_std": 0.3452925539563773,
+   "roll_rate_std_dps": 14.195140371274618,
+   "pitch_rate_std_dps": 4.735824615176041,
+   "max_tilt_deg": 31.543736119812028
+  },
+  "Hs 2.0 Tp 7.0 catamaran": {
+   "heave_std": 0.4901773839967199,
+   "roll_std_deg": 3.065752337537516,
+   "pitch_std_deg": 2.820597232521608,
+   "vz_std": 0.5270511490587387,
+   "roll_rate_std_dps": 5.659375435918994,
+   "pitch_rate_std_dps": 5.02973481802025,
+   "max_tilt_deg": 16.77230111912828
+  },
+  "Hs 2.0 Tp 7.0 monohull": {
+   "heave_std": 0.48925929389865025,
+   "roll_std_deg": 6.639545252566853,
+   "pitch_std_deg": 2.816119129038924,
+   "vz_std": 0.5315148281408835,
+   "roll_rate_std_dps": 14.566501786791031,
+   "pitch_rate_std_dps": 5.112465470467972,
+   "max_tilt_deg": 33.28863317405082
+  },
+  "Hs 3.0 Tp 8.7 catamaran": {
+   "heave_std": 0.7376691133609486,
+   "roll_std_deg": 3.189979928869639,
+   "pitch_std_deg": 2.9859277518046423,
+   "vz_std": 0.6550655518870914,
+   "roll_rate_std_dps": 5.030098451071836,
+   "pitch_rate_std_dps": 4.686868141762369,
+   "max_tilt_deg": 15.623525736623343
+  },
+  "Hs 3.0 Tp 8.7 monohull": {
+   "heave_std": 0.7360467805755452,
+   "roll_std_deg": 6.576578235174748,
+   "pitch_std_deg": 2.9625511645206046,
+   "vz_std": 0.6565989468640828,
+   "roll_rate_std_dps": 13.760250759326427,
+   "pitch_rate_std_dps": 4.661629376930695,
+   "max_tilt_deg": 34.749373977437315
+  }
+ }
+}

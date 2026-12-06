@@ -1,0 +1,96 @@
+% ============================================================================
+\chapter{Introduction}\label{ch:intro}
+% ============================================================================
+
+\section{Background and Motivation}
+A multirotor UAV that works over water has to come back to something. When that something is a small unmanned
+surface vehicle, the landing is difficult in a particular way: the deck heaves, rolls and pitches with the waves, it
+also drifts, and the vehicle that lands is itself a nonlinear, input-limited system that is pushed by wind. In a rough
+sea a controller that waits for a quiet deck wastes flight time or never finds one, so a number of recent works plan the
+landing against a prediction of the deck motion~\cite{prochazka2024,gupta2023,stephenson2024}.
+
+Model predictive control (MPC) is a natural tool for this, because it solves a constrained optimisation over a
+short horizon at every control step and can use a prediction of the deck over that horizon~\cite{garcia1989,mayne2000}.
+The landing controller of Proch\'azka et al.~\cite{prochazka2024} is the example used throughout this report. It is a
+linear MPC that generates the reference for a separate tracker, and it raises the weights on roll, pitch, height and
+vertical speed as the vehicle comes close to the deck (forcing attitude alignment, FAA), so that the vehicle matches the
+tilt of the deck at touchdown. It was reproduced in Semester II of this programme and then ported to a microcontroller in the
+Tech Project, which is reported separately.
+
+In that controller the predicted deck motion is taken as correct. The paper obtains it from a wave model, and no
+statement is made about how wrong it may be. On a real vessel the forecast is made from noisy measurements of the deck and has an error that
+grows with the look-ahead time, so a controller that treats it as exact has no way to react when the forecast is poor. This
+report studies that point.
+
+\section{Problem Statement and Research Questions}
+The study is organised around three questions, answered in this order.
+
+\begin{enumerate}
+\item \textbf{Test bed.} Can the controller of~\cite{prochazka2024} be tested on a plant that does not share its own
+assumptions? In the reproduction the plant was the controller's linear model and the sea was three Gerstner waves, so a
+perfect result said little about a real vessel.
+\item \textbf{Cost of forecast error.} How much worse does the landing become when the forecast of the deck has the error of
+a realistic forecaster, compared with a perfect forecast? If the loss is small, the rest of the study has no point.
+\item \textbf{Use of calibrated uncertainty.} If the controller is given an online-calibrated estimate of the
+forecast error, in the form of conformal prediction intervals, can it recover part of the loss, and does the calibration add
+anything beyond simpler ways of being cautious, such as a fixed margin or a Gaussian margin?
+\end{enumerate}
+
+The third question was decided in advance in a form that allows a negative answer: a protocol fixed the arms, the sample
+sizes, the success levels and the decision rule before the landings were run, and a result in which a constant margin does as
+well as the calibrated one is a valid outcome.
+
+\section{Aim and Objectives}
+The aim is to find out whether online conformal calibration of the deck forecast improves the landing of an MPC controller on a
+moving vessel, and to say which part of any improvement is due to the calibration. The objectives are:
+
+\begin{enumerate}
+\item to build an independent simulation of the sea, the vessel and a nonlinear UAV with its tracker, and to check each part against its theory;
+\item to show that the paper's controller lands reliably on this test bed with a perfect forecast, so that later failures can be attributed to the forecast;
+\item to measure the dependence of the landing on the forecast error, with a synthetic error of known size and with two realistic forecasters;
+\item to implement adaptive conformal intervals with delayed feedback for the multistep forecast, and to test their coverage;
+\item to put the intervals into the controller as a margin on the touchdown speed, and to compare it with a controller without a margin, with the same constraint with no margin, and with a Gaussian and a constant margin;
+\item to report each step with its sample size, intervals and limitations.
+\end{enumerate}
+
+\section{Contributions}
+The contributions, stated at the strength that the evidence supports, are:
+
+\begin{enumerate}
+\item An independent test bed (JONSWAP sea with directional spreading, a linear seakeeping vessel model, a nonlinear 6-DOF UAV with a
+reference tracker) in which the controller of~\cite{prochazka2024} lands 957 of 960 times with a perfect forecast across four sea
+states, and in which the three failures are approach tumbles that do not depend on the forecast.
+\item A measurement of the cost of forecast error: with the success limits fixed beforehand, a forecaster that sees only noisy deck
+observations fails 29 to 37 percentage points more often than the perfect forecast at the tight level, in 500 paired landings per
+cell, and the effect shrinks to nothing at the limits of the paper. The loss splits into two causes, the error of the heave forecast and the error of the horizontal
+extrapolation of the deck position.
+\item An implementation of adaptive conformal intervals with delayed feedback for the 20-step forecast, with a coverage study over
+480 runs, and a measurement that the intervals in this sea are close to Gaussian ones.
+\item A controlled comparison of five ways of using the forecast in the landing controller, in which the gain of a margin on the
+touchdown speed is separated from the gain of the constraint on which it acts, and in which the calibrated margin is compared with
+a Gaussian and a constant margin of the same average size. The result of that comparison is reported in Chapter~\ref{ch:results}, with
+the reason why this form of margin cannot separate the methods well.
+\item A set of written protocols, an amendment log and tests, so that every number in the report can be
+reproduced by hand from the files in the project.
+\end{enumerate}
+
+\section{Scope and Limits}
+Everything here is simulation. The sea is a Gaussian sum of sinusoids, the vessel a linear response model with assumed hull
+parameters, the vehicle and tracker are designed for the study, and the forecaster is applied to a stationary sea. There is no
+contact model at touchdown and no air wake over the deck. No real vessel record was available. The results therefore
+describe how this controller reacts to forecast error on this test bed, and they are not a claim about real vessels.
+The coverage of the intervals is shown empirically; no coverage guarantee for the landing is proved. The second and third uses of the
+intervals mentioned in the research plan (an alignment schedule driven by the interval, and a wave-off decision) are not studied.
+
+\section{Relation to the Tech Project Report}
+The Tech Project report covers the deployment of the same controller on a low-cost microcontroller (solver design, penalty-based state
+constraints, a learned warm start, board measurements). The two reports share the reproduced controller as a starting point and nothing
+else: the plant, the code and the experiments of this report are separate, and neither report depends on the results of the other.
+
+\section{Structure of the Report}
+Chapter~\ref{ch:review} reviews the landing literature, the forecasting of ship motion, and conformal prediction, and states the
+background theory used later. Chapter~\ref{ch:method} gives the methods: the sea, the vessel, the vehicle, the controller, the
+forecasters, the interval estimators, the margin, the arms, the statistics and the rules of decision. Chapter~\ref{ch:setup}
+describes the implementation, the tests, the seeds, the compute and the way the experiments were run and recorded.
+Chapter~\ref{ch:results} reports the results of the three phases with their limitations and the final decision. Chapter~\ref{ch:conclusion}
+concludes and lists what should be done next.

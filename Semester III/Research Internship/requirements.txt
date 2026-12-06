@@ -1,0 +1,6 @@
+# Python 3.12. Same environment as the Tech Project (see its requirements.txt), plus pytest.
+numpy>=1.26
+scipy>=1.11
+daqp>=0.5
+matplotlib>=3.8
+pytest>=8.0

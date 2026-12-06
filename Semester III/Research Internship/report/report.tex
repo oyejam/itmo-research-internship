@@ -1,0 +1,93 @@
+% ============================================================================
+%  Research Internship Report, Semester III - ITMO University
+%  Author: Oyetunde Jamiu Olaide (ID 520194)
+%  Supervisor: Prof. Sergey M. Vlasov
+%
+%  Compile:  pdflatex report  (three passes)
+%  The Word file is built from the same source by build_docx.py.
+%  Chapters are in ch1.tex to ch6.tex; figures are in figures/.
+% ============================================================================
+
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,bm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage{adjustbox}
+\usepackage{float}
+\usepackage{setspace}
+\usepackage{titlesec}
+
+\onehalfspacing
+\graphicspath{{figures/}}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=blue, urlcolor=blue}
+
+\newcommand{\R}{\mathbb{R}}
+\renewcommand{\bibname}{References}
+\newenvironment{abbrevs}
+  {\par\renewcommand{\arraystretch}{1.25}\noindent
+   \begin{longtable}{@{}>{\bfseries}p{0.2\linewidth}p{0.76\linewidth}@{}}}
+  {\end{longtable}}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\raggedright}{\chaptertitlename\ \thechapter}{20pt}{\Huge}
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}{\thesubsection}{1em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+
+\begin{document}
+
+\begin{center}
+    \thispagestyle{empty}
+    \IfFileExists{figures/ITMO IMAGE.png}{\includegraphics[width=0.9\linewidth]{ITMO IMAGE.png}\\[1cm]}{}
+    {\Large\textbf{ITMO University}}\\[0.4em]
+    {\Large\textbf{Faculty of Control Systems and Robotics}}\\[1em]
+    {\large Master's in Robotics and Artificial Intelligence}\\[2.2em]
+    {\large\textbf{Research Internship Report, Semester III}}\\[2.2em]
+    {\color{blue}\LARGE\textbf{Calibrated Forecast Uncertainty for Model Predictive Control of UAV Landing on a Moving Vessel}\par}
+    \vspace{1.5em}
+    {\large\itshape An Independent Test Bed, the Cost of Forecast Error, and Online Conformal Intervals
+    Inside the Landing Controller\par}
+    \vspace{3em}
+    {\large\textbf{Student:}} {\large Oyetunde Jamiu Olaide}\\[0.5em]
+    {\large\textbf{Student ID:}} {\large 520194}\\[0.5em]
+    {\large\textbf{Supervisor:}} {\large Prof. Sergey M. Vlasov}\\[3em]
+    \vfill
+    {\large ITMO University, Saint Petersburg, Russia\par}
+    {\large \today\par}
+\end{center}
+\clearpage
+
+\pagenumbering{roman}
+
+\input{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\input{abbreviations}
+\clearpage
+\pagenumbering{arabic}
+
+\input{ch1}
+\input{ch2}
+\input{ch3}
+\input{ch4}
+\input{ch5}
+\input{ch6}
+
+\input{references}
+
+\end{document}

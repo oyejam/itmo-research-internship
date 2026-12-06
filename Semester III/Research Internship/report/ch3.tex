@@ -1,0 +1,207 @@
+% ============================================================================
+\chapter{Methodology}\label{ch:method}
+% ============================================================================
+
+This chapter describes what was simulated, what was compared and how the comparisons are decided. Chapter~\ref{ch:setup} describes how it was
+implemented and run. Figure~\ref{fig:architecture} shows the parts and how they are connected.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{diagram_architecture.png}
+\caption{The simulated landing loop. The sea drives the vessel; the forecaster sees only noisy observations of the deck and gives the MPC a
+forecast of the deck over 2~s; the calibrator attaches a radius to every forecast and turns it into a bound on the vertical speed relative to the deck;
+the MPC gives a reference trajectory to the tracker, which commands the nonlinear vehicle.}
+\label{fig:architecture}
+\end{figure}
+
+\section{Design of the Study}
+The study has three phases. Phase~1 builds the test bed and measures the controller on it with a perfect forecast. Phase~2 measures how the landing
+depends on the forecast error. Phase~3 calibrates the forecast uncertainty and tests it inside the controller. Each of the last two phases has a written
+protocol that fixes the cells, the sample sizes, the success levels, the statistics and the rules of decision before the landings are run. After the first run a
+protocol can change only through an amendment log, in which each entry states what was found and whether a rule was changed. The controller, plant and
+deck files are frozen, and the hash of them is written into every result file.
+Seeds are partitioned by purpose: tuning, screening, confirmation and the coverage study use disjoint ranges (Section~\ref{sec:seeds}). Cells with 100
+landings screen and cells with 500 landings confirm; only the confirmation contrasts named in the protocol decide.
+
+\section{Sea and Vessel}
+The sea is a JONSWAP spectrum~\cite{hasselmann1973} with significant wave height $H_s$ and peak period $T_p$, peak enhancement $\gamma=3.3$, and a directional spread of the
+form $\cos^{2s}(\theta-\theta_0)$ with $s=15$~\cite{mitsuyasu1975}. It is realised as 120 Airy components with random frequencies, phases and directions, and normalised so
+that the realisation has the requested $H_s$. Four sea states are used: $H_s$ of 0.5, 1.0, 2.0 and 3.0~m with $T_p$ of 3.5, 5.0, 7.0 and 8.7~s.
+
+The vessel is a small USV with a linear seakeeping model in heave, roll and pitch. The hull is a set of waterplane patches with hydrostatic restoring and a
+Froude-Krylov excitation attenuated with depth. With mass, added mass and damping this gives three decoupled second-order systems, and the motion at
+each wave component is the wave amplitude times a complex response amplitude operator at the encounter frequency~\cite{fossen2011}. The velocities and rates are the exact derivatives of the
+sum of sinusoids. Two hulls are used: a catamaran (main hull of the study) and a monohull that rolls about twice as much. The deck is a point on the vessel; its position, attitude, velocity and
+angular rate are what the controller sees (a 12-component deck state).
+
+\section{Vehicle, Tracker and Plant}
+The vehicle is a quadrotor. Two models are used. The \emph{linear} model is the 12-state hover linearisation of the paper (position, Euler angles, velocities, angular
+rates; four rotor-speed inputs), in which the plant equals the controller's model. The \emph{nonlinear} model is a rigid body with a quaternion attitude, rotor lag (first order, 0.05~s), quadratic
+drag, and a Gauss-Markov wind. With lag and drag off, its numerical Jacobian at hover equals the linear model of the paper to 1.7e-5 (Chapter~\ref{ch:results}).
+
+Between the MPC and the vehicle there is a reference tracker, as in the paper: a position controller, an attitude loop on SO(3)~\cite{lee2010} with a bandwidth of
+16~rad/s, and an orthogonal mixer with yaw-first desaturation. The MPC gives a trajectory over the horizon; the tracker follows it with a lead and commands the rotors.
+
+Plant levels (the ``ladder'') add effects one by one: R0 linear plant with the paper's three Gerstner waves, R1 linear plant with the JONSWAP sea, R2 nonlinear vehicle with tracker and ideal
+rotors, R3 with rotor lag, R4 with drag, R5 with wind (mean 2~m/s, turbulence 0.8~m/s), R6 with white measurement noise on position (3~cm) and attitude (0.25 degrees). Phase~2 and
+Phase~3 use R5.
+
+\section{The Reference Controller (B0)}
+The controller of~\cite{prochazka2024} was written from its equations and checked against the Semester II code. At every step ($T_s=0.1$~s) it builds a reference over $N=20$ steps from the
+predicted deck states and the flight mode, and solves a quadratic program in the input increments $\Delta u$ of the four rotor commands:
+\begin{equation}\label{eq:mpc}
+\begin{aligned}
+\min_{\Delta u_{0:N-1},\,\sigma}\ & \sum_{k=1}^{N}\left\|x_k-r_k\right\|_{Q_k}^{2} + \sum_{k=0}^{N-1}\left\|\Delta u_k\right\|_{R}^{2} + \rho_1\|\sigma\|_1+\rho_2\|\sigma\|_2^2 \\
+\text{s.t. }\ & x_{k+1}=Ax_k+Bu_k,\ \ \underline{x}-\sigma\le x_k\le\overline{x}+\sigma,
+\end{aligned}
+\end{equation}
+with input and input-increment limits. The state limits are soft (slack $\sigma$ with weights $\rho_1=10^5$, $\rho_2=10^{-3}$): roll and pitch 0.7854~rad, horizontal speed 8~m/s, vertical speed 4~m/s, Euler rates
+2~rad/s. The weights $Q_k$ depend on the vertical distance $d$ between the vehicle and the deck. Forcing attitude alignment raises the weights on height, roll, pitch and
+vertical speed as the vehicle comes down:
+\begin{equation}\label{eq:faa}
+q_z = 40 + 10^{4}e^{-20d},\qquad q_{\text{roll,pitch}} = 1 + 5\cdot10^{4}e^{-10d},\qquad q_{v_z} = 3000 + 3000\,e^{-25d}.
+\end{equation}
+The program is solved with the dual active-set solver DAQP~\cite{arnstrom2022}.
+
+The mode of flight is chosen by a state machine (Figure~\ref{fig:statemachine}): GET\_ALTITUDE to 15~m, APPROACH toward the deck, TRACKING at 7~m above it inside a visual range of 18~m,
+TRACKING\_STABLE when horizontally within 1.2~m, DESCENT at 1~m/s when within 0.7~m for 1~s, FLARE at 0.5~m/s below 1.2~m, and LANDED when below 0.10~m above the deck with a relative
+vertical speed below 1.2~m/s. The state machine and the height above the deck use the true deck motion, as in Phase~2; in practice they would be measured, which is a limitation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{diagram_statemachine.png}
+\caption{Modes of the reference controller. DESCENT falls back to TRACKING if the horizontal error exceeds 2~m. The relative speed limit of Phase~3 is active only in DESCENT and FLARE below a height $H_{on}$.}
+\label{fig:statemachine}
+\end{figure}
+
+\section{Forecasters of the Deck Motion}
+The forecaster returns the deck state at $t+T_s,\dots,t+NT_s$. Four are used.
+
+\textbf{F0} returns the true future deck motion. It is the reference and an upper bound on what any forecast can achieve. It also plays the role of the predictor of the paper, whose error is not studied there.
+
+\textbf{S} (synthetic error, level $\rho$) returns the truth plus an error of heave, roll and pitch:
+\begin{equation}\label{eq:synthetic}
+e_c(t,h) = \rho\,\sigma_c\,\frac{h}{2\,\mathrm{s}}\,a_c(t),
+\end{equation}
+where $\sigma_c$ is the standard deviation of coordinate $c$ in the sea considered, $h$ the lead in seconds and $a_c$ a unit-variance Ornstein-Uhlenbeck process with correlation time $T_p/2$. The error is zero
+at $h=0$ and equals $\rho\sigma_c$ in RMS at 2~s, so $\rho$ is the error at the end of the horizon relative to the spread of the motion. A forecast that says the deck stays at its mean has $\rho=1$. An option masks the
+coordinates, so that the error can be put on heave alone.
+
+\textbf{R-hold} extrapolates the observed deck at constant velocity. \textbf{R-AR} (B1 of the plan) fits an autoregressive model of order 30 by least squares to the last 120~s of observed heave, roll and pitch
+(refit every 1~s) and predicts the 20 steps~\cite{box2008}. Both see only noisy observations of the deck (standard deviation 2~cm in heave and 0.1 degrees in roll and pitch, white), and both
+extrapolate the horizontal position and the yaw of the deck at constant velocity. Both read only the past, which is checked by a test that gives them a deck that raises an error on any other
+access. The \emph{equivalent} $\rho$ of a realistic forecaster is its RMS error at 2~s divided by $\sigma_c$, so that it can be placed on the synthetic scale.
+
+\section{Success Criteria and Touchdown Quantities}
+At touchdown four quantities are measured: the horizontal position error to the centre of the deck, the speed relative to the deck along the deck normal ($v_n$), the horizontal speed relative to the deck ($v_h$), and
+the angle between the vehicle and deck normals (tilt). Three success levels are used, fixed before the data:
+
+\begin{table}[H]
+\centering
+\caption{Success levels. A landing succeeds at a level if all four quantities are below the limits.}
+\label{tab:levels}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Level & position (m) & $v_n$ (m/s) & $v_h$ (m/s) & tilt (deg) \\
+\midrule
+loose (limits of the paper) & 1.0 & 1.2 (vertical) & not used & not used \\
+standard & 0.5 & 0.8 & 1.0 & 8 \\
+tight & 0.3 & 0.5 & 0.5 & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The tight level was fixed from the touchdown speed of F0 (median 0.37~m/s, worst case about 0.41~m/s) so that a modest rise puts many landings above it; it is a level chosen for
+sensitivity and not an engineering requirement. Every result at one level is shown with a sweep over the limits, so that no conclusion rests on one cutoff.
+Outcomes are classed as landed, \emph{tumble} (a crash during the approach, in modes GET\_ALTITUDE, APPROACH or TRACKING, not related to the forecast), landing crash and timeout (70~s).
+Success rates exclude approach tumbles.
+
+\section{Calibrated Intervals for the Forecast}\label{sec:calibration}
+
+\subsection{What is calibrated}
+Four channels of the forecast are calibrated for every lead $h=1,\dots,20$: heave $z$, heave rate $v_z$, roll and pitch. The error of channel $c$ at lead $h$ is
+$e=|y_c(t+h)-\hat y_c(t+h\,|\,t)|$ where $y$ is the true deck value. A radius $r(t,h,c)$ is issued together with the forecast, and the interval covers if $e\le r$.
+
+\subsection{Adaptive conformal estimator with delayed feedback}
+For every channel and lead the estimator keeps the last $W=1200$ realised errors (two minutes of control steps) in a ring and in a sorted list. The radius is the empirical quantile of the window at level $1-\alpha_{t,h,c}$,
+with linear interpolation, and the level moves with the update~\eqref{eq:aci} of Chapter~\ref{ch:review} with the target miss rate $\alpha=0.10$. The error of a forecast issued at time $t$ for lead $h$ is
+known only at $t+h$, so at each step the estimator scores lead $h$ of the forecast issued $h$ steps earlier, using the radius that was issued with it, and updates $\alpha_{t,h,c}$ with that miss. The update begins
+once a window holds 50 scores. The step $\gamma$ is chosen on tuning seeds from $\{0.005, 0.01, 0.02\}$. The proof of the bound~\eqref{eq:aci-bound} holds for a single sequence; for the delayed form
+no coverage proof is claimed here, and the coverage is tested empirically.
+
+\subsection{Pre-flight watch}
+At take-off the windows would be empty. A second copy of the forecaster is run in shadow on the deck motion of the 122~s before $t=0$ (the vessel is assumed to be watched for 242~s in total, because the copy has its own 120~s history),
+and its errors fill the windows. The shadow copy has its own noise stream. The forecaster that flies is built exactly as in B1, so its forecasts are identical to those of B1 and the arms differ only through the constraint.
+A test gives the shadow code a deck that raises an error on any access after $t=0$.
+
+\subsection{Baseline radii and regimes}
+The \textbf{Gaussian} radius (B2) is $z_{\alpha}$ times the root mean square of the same window, with $z=1.645$ for the 90\,\% target. The \textbf{constant} radius (B4) is a fixed table, per
+sea, channel and lead: the mean radius that the conformal estimator issues in the landing phase on the tuning seeds. The \textbf{Mondrian} version keeps a separate window and level for each of three regimes,
+the terciles of the predicted absolute deck vertical speed at that lead (limits from the shadow period). The same regimes are used to report the conditional coverage of every method.
+
+\subsection{The coverage study (3a)}
+The estimators are run online on 20 realisations of 900~s per sea state and hull (seeds 6100 to 6119, no landing involved), with R-AR as the forecaster. The rule fixed before the run: the marginal version is
+declared calibrated if every coverage (channel, lead of 0.5, 1.0, 1.5 and 2.0~s, sea) is within 0.90 plus or minus 0.03. If some regime then deviates from 0.90 by more than 0.05, the Mondrian arm is added to
+the confirmation.
+
+\section{Use of the Radius in the Controller}\label{sec:margin}
+The paper's controller has no limit that refers to the deck: its limits are absolute. A margin cannot be applied to it as it stands. A relative limit is therefore added to the QP as a soft constraint of the same kind (same
+slack weights). In the modes DESCENT and FLARE, when the height above the deck is below $H_{on}$, the vertical speed at prediction step $k$ is bounded by
+\begin{equation}\label{eq:relative}
+\hat v_{d}(k) - v_k \le v_z(k) \le \hat v_{d}(k) + v_k,\qquad v_k = \max\!\big(v_{\text{floor}},\ v_{\lim} - r_{v_z}(k)\big),
+\end{equation}
+where $\hat v_d(k)$ is the forecast deck vertical speed, $r_{v_z}(k)$ the radius of the heave rate at lead $k$, $v_{\lim}=0.5$~m/s the normal-speed limit of the tight level, and $v_{\text{floor}}$ keeps the
+problem feasible and the descent going. With $r=0$ the bound is the success limit itself; a large radius pushes it to the floor. An optional tilt limit (4 degrees minus the radius of roll and pitch, floor 1 degree) is
+implemented as a descriptive arm. The free numbers $v_{\text{floor}}\in\{0.1,0.2,0.3\}$~m/s, $H_{on}\in\{2,3,4\}$~m and $\gamma$ are chosen once on tuning seeds (6000 to 6029): among the settings of the
+conformal arm whose mean landing time is at most 15\,\% above that of B1, the one with the highest tight success (ties to the shorter time).
+
+\section{Arms}
+\begin{table}[H]
+\centering
+\caption{Arms of the comparison. All use R-AR as forecaster except F0.}
+\label{tab:arms}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.10\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.54\linewidth}}
+\toprule
+Arm & Constraint & Radius $r$ \\
+\midrule
+F0 & none, perfect forecast & none (upper bound) \\
+B1 & none & none (the Phase 2 result, lower bound) \\
+C0 & relative speed limit & 0: isolates the effect of adding the constraint \\
+B2 & relative speed limit & Gaussian: $1.645\times$ RMS of the realised errors in the window \\
+B4 & relative speed limit & constant table, same average margin as P and no adaptation \\
+P & relative speed limit & adaptive conformal, marginal \\
+P-M & relative speed limit & adaptive conformal, Mondrian (screening ablation) \\
+P-vt & relative speed and tilt limits & as P \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+B2 uses the same window and the same delay as P, so the two differ only in how the radius is computed. B4 has the same average margin as P, so P against B4 isolates the value of adapting to the current state.
+C0 separates what the constraint does from what the margin does.
+
+\section{Statistical Analysis and Decision Rules}\label{sec:m-stats}
+Success rates have exact Clopper-Pearson intervals~\cite{clopper1934}. Two cells run on the same seeds are compared by the difference of failure rates over the seeds that are free of approach tumbles in both, with a
+bootstrap interval of 10\,000 resamples over the seeds~\cite{efron1979} and the exact McNemar test~\cite{mcnemar1947}. Continuous quantities (position, speeds, tilt, landing time) are compared by paired differences
+with a bootstrap interval and the Wilcoxon signed-rank test~\cite{wilcoxon1945}, and their tails by the 95th percentile and CVaR$_{95}$~\cite{rockafellar2000}. Only the contrasts named in a protocol are confirmatory; all others
+carry uncorrected $p$ values and are descriptive.
+
+\textbf{Phase 2 gate.} The forecaster is said to matter if at least one realistic forecaster (R-hold or R-AR) in one sea has a failure rate at the tight level that is at least 5 points above that of F0 with a
+95\,\% interval that excludes zero, in 500 paired landings.
+
+\textbf{Phase 3 decision.} In confirmation (catamaran, Hs 2.0 and 3.0, 500 landings, tight level), with P as the conformal arm:
+\begin{itemize}
+\item G1: P has a failure rate at least 5 points lower than B1, with an interval that excludes zero;
+\item G2: P is better than each of C0, B2 and B4, with the interval excluding zero;
+\item G3: the mean landing time of P is at most 15\,\% above that of B1, and within 10\,\% of the comparator of the G2 contrast; a larger difference makes that contrast time-confounded, and it is decided from the
+frontier (success against landing time) instead;
+\item the coverage study declared the estimator calibrated.
+\end{itemize}
+\emph{Strong pass}: G1, G2, G3 and calibration in at least one sea; calibrated uncertainty has value beyond a constant or Gaussian margin. \emph{Weak pass}: G1 and G3 hold but P does not beat
+every one of C0, B2, B4: any gain comes from being conservative or from the constraint, and not from the calibration. \emph{Fail}: no arm improves on B1 by 5 points. A gain that appears only in
+continuous quantities and in no success rate is reported as such and does not pass.
+
+\section{Step 0: Which Part of the Forecast Error Causes the Loss}
+Phase~2 shows that the loss is in normal speed and position and not in tilt, but not which forecast coordinate causes it. A descriptive step runs four screening cells on the catamaran at Hs 3.0 with the synthetic error at
+$\rho=0.7$ (about that of R-AR) on heave only, roll only, pitch only and all three, and measures the horizontal error of the R-AR extrapolation of the deck position. It changes no parameter and no decision rule.
