@@ -246,6 +246,29 @@ class ArForecaster:
         return out
 
 
+class ArHorizontalOracle(ArForecaster):
+    """R-AR for heave, roll and pitch with the true future of x, y and yaw (PHASE4_PROTOCOL.md, section 4).
+
+    The heave, roll and pitch channels (pose and rates) are those of ArForecaster on the same seed, so the two
+    differ only in the horizontal channels. This is an oracle for the horizontal part: it reads the future of
+    the deck for x, y and yaw, as the perfect forecaster does. It is used to measure how much of the loss of
+    R-AR comes from the horizontal extrapolation, not as a candidate controller."""
+
+    HORIZONTAL_POSE = (0, 1, 5)
+    HORIZONTAL_RATE = (6, 7, 11)
+
+    def __init__(self, deck, seed, **kw):
+        super().__init__(deck, seed, **kw)
+        self.deck = deck
+
+    def predict(self, t, n, dt):
+        out = super().predict(t, n, dt)
+        truth = np.asarray(self.deck.deck_forecast(t, n, dt), float)
+        for j in self.HORIZONTAL_POSE + self.HORIZONTAL_RATE:
+            out[:, j] = truth[:, j]
+        return out
+
+
 def make_forecaster(spec, deck, seed, info=None):
     """Build a forecaster from a JSON friendly spec.
 
@@ -274,4 +297,6 @@ def make_forecaster(spec, deck, seed, info=None):
         return NoisyHoldForecaster(deck, seed, **spec)
     if kind == "ar":
         return ArForecaster(deck, seed, **spec)
+    if kind == "ar_xy":
+        return ArHorizontalOracle(deck, seed, **spec)
     raise ValueError("unknown forecaster kind: %s" % kind)

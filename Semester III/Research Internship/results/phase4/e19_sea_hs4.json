@@ -1,0 +1,62 @@
+{
+ "hs": 4.0,
+ "tp": 10.0,
+ "sea": [
+  {
+   "seed": 31,
+   "hs_record": 3.998199470605571,
+   "mean_height": 2.467144223646702,
+   "waves": 2682,
+   "rayleigh_mean_height": 2.441659297788076,
+   "skewness": -0.0003219468067949829,
+   "kurtosis": 2.908447348717951
+  },
+  {
+   "seed": 32,
+   "hs_record": 3.997696126525786,
+   "mean_height": 2.454719311617441,
+   "waves": 2674,
+   "rayleigh_mean_height": 2.43102330917485,
+   "skewness": 0.012470984762374595,
+   "kurtosis": 2.9956273394518393
+  },
+  {
+   "seed": 33,
+   "hs_record": 3.9878236422264686,
+   "mean_height": 2.452492252710418,
+   "waves": 2688,
+   "rayleigh_mean_height": 2.430196067152567,
+   "skewness": 0.01974851171854106,
+   "kurtosis": 2.9106186796693665
+  }
+ ],
+ "deck": {
+  "Hs 3.0": {
+   "heave_std_m": 0.769931020741612,
+   "roll_std_deg": 2.8979455674734385,
+   "pitch_std_deg": 2.819914512558237,
+   "vertical_speed_std": 0.6658961325661509,
+   "runs": 3,
+   "minutes_each": 15,
+   "directions_rad": [
+    0.4,
+    1.2,
+    2.0
+   ]
+  },
+  "Hs 4.0": {
+   "heave_std_m": 1.0180052487931222,
+   "roll_std_deg": 2.9888826389307135,
+   "pitch_std_deg": 2.926495984529062,
+   "vertical_speed_std": 0.7735234987704457,
+   "runs": 3,
+   "minutes_each": 15,
+   "directions_rad": [
+    0.4,
+    1.2,
+    2.0
+   ]
+  }
+ },
+ "band_energy_share": 0.9968106934035939
+}

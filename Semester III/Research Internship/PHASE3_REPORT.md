@@ -3,7 +3,8 @@
 Research Internship, Semester III. Author: Jamiu Olaide Oyetunde.
 Status: Phase 3 complete (runs 2026-12-06). The protocol is `PHASE3_PROTOCOL.md`; it was fixed before any Phase 3 landing was run and
 changed afterwards only through its amendment log (section 13 of the protocol). The full account is Chapters 3 to 6 of
-`report/report.pdf` (and the Word file next to it); this file is the short version.
+`report/report.pdf` (and the Word file next to it); this file is the short version. Two later studies (`PHASE4_REPORT.md`, `PHASE5_REPORT.md`)
+qualify the reading of this result: a constant lower speed limit with no uncertainty estimate is equivalent to this margin.
 
 ## 1. Aim and result in one paragraph
 
@@ -90,7 +91,7 @@ Gain of P over B1 at Hs 2.0: -18.6, -15.8, -4.4 points at k 0.8, 1.0, 1.25 and w
 
 Outcome: **weak pass**. The conformal direction is not justified by this use alone.
 
-## 5. Why the three margins are equivalent
+## 5. Why the three margins perform alike
 1. The margin saturates: the bound moves only between 0.5 and 0.3 m/s, while the radius exceeds 0.2 m/s from the second lead on.
 2. The sea is stationary and the errors are near Gaussian, so there is little for an adaptive method to adapt to.
 3. B4 is a strong baseline: its table comes from the output of P.

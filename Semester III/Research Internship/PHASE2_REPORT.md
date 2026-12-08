@@ -54,7 +54,7 @@ R-AR has an equivalent rho of 0.54 to 0.91 in every sea and hull, so it is only 
 stays at its mean (rho of 1). R-hold is much worse because the extrapolation of a noisy rate over 2 s, a large part of a wave period,
 is bad; its error grows faster than linearly with the lead time. A check of the R-AR setting on other seeds (order 20 to 100, window
 120 and 300 s, `e04b_ar_check.py`) gave 0.37 to 0.72 for the largest setting against 0.46 to 0.81 for the one used, with the gain
-  mostly in heave, so the setting does not change the picture; the observation noise limits roll and pitch more.
+mostly in heave, so the setting does not change the picture; the observation noise limits roll and pitch more.
 
 ### 3.2 The reference
 
@@ -219,7 +219,7 @@ way as for Phase 2.
 
 ## 8. Reproducing
 
-From the folder `Research Internship/`, with the environment of `requirements.txt` (about 1.5 minutes for the tests; the
+From the folder `Research Internship/`, with the environment of `requirements.txt` (about 6 minutes for the 116 tests of the whole project; the
 experiment times are for 18 workers):
 
 ```powershell

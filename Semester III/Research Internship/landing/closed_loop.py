@@ -172,8 +172,11 @@ def _set_margin(mpc, fc, unc, mode, height, dm):
     if not active:
         mpc.set_relative(None)
         return
-    rad = fc.radius
+    rad = unc.get("lam", 1.0) * fc.radius                  # lam scales the radius (Phase 4); 1 is the Phase 3 margin
     half = np.maximum(unc["v_floor"], unc["v_lim"] - rad[:, 1])
+    at_floor = (unc["v_lim"] - rad[:, 1]) <= unc["v_floor"]
+    fc.floor_sum = getattr(fc, "floor_sum", np.zeros(len(at_floor))) + at_floor
+    fc.floor_n = getattr(fc, "floor_n", 0) + 1
     if unc.get("tilt"):
         r = np.maximum(rad[:, 2], rad[:, 3])               # one radius for both tilt angles, the deck angles are turned by its yaw
         ah = np.maximum(unc["a_floor"], unc["a_lim"] - r)
@@ -262,6 +265,8 @@ def run_landing(sc: Scenario):
     res = dict(outcome=outcome, t_end=float(t), steps=int(n_done), mode_end=mode)
     if hasattr(fc, "summary"):
         res["cal"] = fc.summary()
+        if getattr(fc, "floor_n", 0):
+            res["cal"]["floor_share"] = (fc.floor_sum / fc.floor_n).tolist()     # share of margin steps with the bound at the floor, per lead
     if outcome in ("landed",):
         m = touchdown_metrics(x_true, deck)
         res["metrics"] = m

@@ -1,0 +1,6 @@
+B1 on the tuning seeds: tight 0.70, mean landing time 36.5 s
+lam 0.1  tight 0.60  time 37.6 s  share at the floor at 1 s 0.00
+lam 0.2  tight 0.73  time 37.7 s  share at the floor at 1 s 0.10
+lam 0.3  tight 0.57  time 37.9 s  share at the floor at 1 s 0.25
+chosen lam 0.2
+Hs 4.0  B4 table, mean landing-phase radius of vz: lead 0.1 s 0.190, 1 s 0.660, 2 s 0.756

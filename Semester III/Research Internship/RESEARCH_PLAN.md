@@ -102,3 +102,33 @@ Control Engineering Practice, Journal of Field Robotics, IEEE Robotics and Autom
 - *Reinforcement-learning landing:* covered (WaveLander 2026), and gives no model-based guarantee.
 - *Hover-linearisation validity study alone:* useful as Phase 1 and Phase 2 here, but an incremental paper on its own.
 - *Embedded certification of the solver:* belongs to the Tech Project and to the paper outlined in `PAPER_OUTLINE.md`.
+
+## 9. Planned against delivered (2026-12-08)
+
+Sections 1 to 8 above are the plan as it was written and are kept unchanged. This section records what was done and what was not.
+
+| Plan item | Delivered |
+|---|---|
+| Independent sea, vessel and nonlinear UAV with tracker; B0 reproduced | Done (`PHASE1_REPORT.md`). 957 of 960 landings with a perfect forecast on the nonlinear rungs. |
+| Sensitivity of landing success to forecast error and horizon | Done (`PHASE2_REPORT.md`), 500 paired landings per confirmation cell. Pass at the tight level only. |
+| Data-driven forecaster (harmonic Kalman filter, optionally GRU) | Not built. An autoregressive forecaster (R-AR) and a hold forecaster (R-hold) were used. |
+| Adaptive conformal intervals with delayed feedback; Mondrian version | Done (`PHASE3_REPORT.md`). Marginal coverage within 0.004 of 0.90; the Mondrian arm stayed an ablation. |
+| Use 1, tightening of the touchdown limits | Done as a deck-relative speed limit with a margin. Weak pass. |
+| Use 2 (uncertainty-scheduled alignment) and use 3 (wave-off) | Not done. |
+| B2 Gaussian tightening | Done. B3 (window selection) not done. C0 and B4 were added to isolate the constraint and a constant margin. |
+| Ablations: calibration without delay handling, fixed against adaptive alpha | Fixed against adaptive alpha done in Phase 4 (no difference found). Delay handling not done. |
+| Guarantee and proof | Not done. Only empirical coverage is claimed. |
+| Embedded cost on the STM32 | Not done. |
+| Real vessel data | Not obtained. |
+| Sea states WMO 3 to 6, three peak periods each | Hs 0.5 to 3.0 m with one peak period each, and in Phase 4 a descriptive sea at Hs 4.0 m, the lower edge of state 6 (200 landings per cell). Higher seas were not tested. |
+| 500 landings per sea-state cell | Only the confirmation cells (Hs 2.0 and 3.0 m); screening cells have 100. |
+
+Points that the plan did not foresee and that limit the findings:
+
+- The paper's controller has no touchdown limits, so the margin needed a new deck-relative constraint (C0 isolates it).
+- The effect of forecast error appears at limits chosen for sensitivity (the tight level) and not at the limits of the paper.
+- The margin saturates at its floor, so P, B2 and B4 act alike. What the confirmation shows is the value of a lower relative speed limit near touchdown, not the value of calibrating it. A constant lower limit with no uncertainty was not run.
+- Part of the loss comes from the horizontal extrapolation of the deck position, which a margin on the vertical speed cannot reach. The share of it was inferred from synthetic errors and not measured on R-AR.
+
+These points were tested afterwards (`PHASE4_REPORT.md`, `PHASE5_REPORT.md`): a constant limit of 0.3 m/s with no uncertainty is
+equivalent to the calibrated margin within 3 points, and about 38 % of the loss is due to the horizontal forecast (Hs 2.0 and 3.0 m).

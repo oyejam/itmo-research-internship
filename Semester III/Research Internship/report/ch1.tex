@@ -50,6 +50,7 @@ moving vessel, and to say which part of any improvement is due to the calibratio
 \item to measure the dependence of the landing on the forecast error, with a synthetic error of known size and with two realistic forecasters;
 \item to implement adaptive conformal intervals with delayed feedback for the multistep forecast, and to test their coverage;
 \item to put the intervals into the controller as a margin on the touchdown speed, and to compare it with a controller without a margin, with the same constraint with no margin, and with a Gaussian and a constant margin;
+\item to test, in a follow-up, whether any gain of the margin needs the estimate of uncertainty at all;
 \item to report each step with its sample size, intervals and limitations.
 \end{enumerate}
 
@@ -63,13 +64,15 @@ states, and in which the three failures are approach tumbles that do not depend 
 \item A measurement of the cost of forecast error: with the success limits fixed beforehand, a forecaster that sees only noisy deck
 observations fails 29 to 37 percentage points more often than the perfect forecast at the tight level, in 500 paired landings per
 cell, and the effect shrinks to nothing at the limits of the paper. The loss splits into two causes, the error of the heave forecast and the error of the horizontal
-extrapolation of the deck position.
+extrapolation of the deck position; the second accounts for 38 to 39\,\% of it.
 \item An implementation of adaptive conformal intervals with delayed feedback for the 20-step forecast, with a coverage study over
 480 runs, and a measurement that the intervals in this sea are close to Gaussian ones.
 \item A controlled comparison of five ways of using the forecast in the landing controller, in which the gain of a margin on the
 touchdown speed is separated from the gain of the constraint on which it acts, and in which the calibrated margin is compared with
 a Gaussian and a constant margin of the same average size. The result of that comparison is reported in Chapter~\ref{ch:results}, with
 the reason why this form of margin cannot separate the methods well.
+\item An equivalence test, with 2500 paired landings per sea, which shows that a constant lower speed limit with no estimate of uncertainty
+does as well as the calibrated margin, within 3 points, so that the gain of the margin cannot be credited to the forecast uncertainty.
 \item A set of written protocols, an amendment log and tests, so that every number in the report can be
 reproduced by hand from the files in the project.
 \end{enumerate}
@@ -92,5 +95,5 @@ Chapter~\ref{ch:review} reviews the landing literature, the forecasting of ship 
 background theory used later. Chapter~\ref{ch:method} gives the methods: the sea, the vessel, the vehicle, the controller, the
 forecasters, the interval estimators, the margin, the arms, the statistics and the rules of decision. Chapter~\ref{ch:setup}
 describes the implementation, the tests, the seeds, the compute and the way the experiments were run and recorded.
-Chapter~\ref{ch:results} reports the results of the three phases with their limitations and the final decision. Chapter~\ref{ch:conclusion}
+Chapter~\ref{ch:results} reports the results of the five phases with their limitations and decisions. Chapter~\ref{ch:conclusion}
 concludes and lists what should be done next.

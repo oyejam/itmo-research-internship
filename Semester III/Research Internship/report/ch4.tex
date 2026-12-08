@@ -37,7 +37,7 @@ Module & Content \\
 The code was checked at three levels. Every part has tests of its theory (for example the sea statistics, the vessel response and its energy, the Jacobian of the nonlinear vehicle, the tracker step response, the
 delayed bookkeeping of the interval estimator). The reproduced controller is compared with the Tech Project Python oracle and with the Semester II MATLAB data: on the linear plant with the paper's Gerstner sea (trial 1)
 it lands in 387 steps with a horizontal error of 0.0607~m and a vertical speed of $-0.307$~m/s relative to the deck, and 33 stored control steps are matched to $5\times10^{-5}$ for the soft program and to $10^{-9}$ for the box form.
-Finally, a replay check protects the frozen baseline: 12 stored landings of Phase~2 are rerun with the extended code before each phase and must be identical. The suite has 97 tests (the last four check the counting of failures by limit that Table~\ref{tab:causes} rests on) and runs in about 5 minutes.
+Finally, a replay check protects the frozen baseline: 12 stored landings of Phase~2 are rerun with the extended code before each phase and must be identical. The suite has 116 tests (97 up to Phase~3, among them four that check the counting of failures by limit that Table~\ref{tab:causes} rests on, and 19 for Phase~4) and runs in about 6 minutes. The scripts of Phase~5 reuse the cells of Phase~4, check them against the stored definitions before the first landing, and were tried on seeds outside the study.
 
 Tests that matter for the validity of Phase~3 are the following. The estimator has coverage within 0.02 of the target on independent errors and within 0.03 on strongly correlated errors, and it returns to the target after a change in
 the error scale. The update at time $t$ uses only errors that are observable at that time (a deck object that fails on any other access), and the delayed update uses exactly the miss that is $h$ steps old. The shadow code reads only times before zero. The calibrator does not change the forecast. With a zero radius the relative bounds equal the
@@ -60,9 +60,12 @@ Seeds & Phase & Use \\
 1000 to 1039 & 1 & the ladder (40 landings per cell) \\
 2000 to 2099 & 2, 3 & screening (100 landings per cell), and step 0 \\
 3000 to 3499 & 2, 3 & confirmation (500 landings per cell) \\
-5000 and above & 2 & check of the AR setting \\
+4000 to 4499 & 4 & confirmation (500 landings per cell, 200 at $H_s$ 4.0) \\
+5000 to 5005 & 2 & check of the AR setting \\
 6000 to 6029 & 3 & tuning of the margin (30 landings per setting) \\
 6100 to 6119 & 3 & coverage study without landings \\
+6300 to 6329 & 4 & tuning of the scaled margin (30 landings per setting) \\
+10000 to 12499 & 5 & equivalence test (2500 landings per cell) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -92,15 +95,19 @@ e12 & Phase 3 screening: six arms at two seas, frontier, monohull & 27 cells of 
 e13 & Phase 3 confirmation: C0, B2, B4, P at two seas & 8 cells of 500; 2.1 h \\
 e14 & Phase 3 analysis, decision rules, threshold sweep, figures & no landings \\
 e15 & failures of the tight level counted by the limit that is exceeded & no landings \\
+e19 & check of the sea and the deck motion at $H_s$ 4.0 & no landings \\
+e16 & Phase 4 tuning of the scaled margin & 30 landings per setting \\
+e17, e18 & Phase 4 confirmation and analysis & 27 cells; 10\,800 landings; 4.8 h \\
+e20, e21 & Phase 5 equivalence test and analysis & 6 cells of 2500; 6.7 h \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Protocol Discipline}
-The two protocols of Phases~2 and~3 were written before the corresponding landings were run. After the first run they changed only through an amendment log, and every change is dated and says whether a decision rule was affected. The
+The protocols of Phases~2 to~5 were written before the corresponding landings were run. After the first run they changed only through an amendment log, and every change is dated and says whether a decision rule was affected. The
 log of Phase~2 has four entries (a narrowed code freeze with a replay check; the synthetic grid extended from 0.8 to 1.6 and 3.2 and the limit of the fail rule raised, because R-AR lies at $\rho$ of 0.5 to 0.9; the gate level fixed from the F0 cells
 before any other cell was analysed; and the secondary plants that had been missed in the first run and were then run as descriptive cells). The log of Phase~3 records the details that the protocol left open, the result of the coverage study and
-its consequence for the Mondrian arm, the result of step 0, the tuning outcome, and the screening outcome. No rule or parameter was changed after seeing results.
+its consequence for the Mondrian arm, the result of step 0, the tuning outcome, and the screening outcome. The logs of Phases~4 and~5 record the implementation details, the additions to Phase~4 made before any run (the fixed-level arm and the sea of $H_s$ 4.0~m), the tuning outcome, and one correction to the analysis script of Phase~5, which stopped on the record of an approach tumble when counting failures. No rule or parameter was changed after seeing results. Phase~5 was itself planned after the Phase~4 results were known, because the equivalence rule of Phase~4 could hardly be met with its sample; it therefore uses new seeds, keeps the same margin, and counts no earlier landing.
 
 Errors found by checking were corrected in the report and not hidden: a mistaken range of the AR check, a claim about controller weighting that had not been tested, a count of landings, and an interpretation of the position failures that step 0 later
 corrected (Section~\ref{sec:r-step0}).

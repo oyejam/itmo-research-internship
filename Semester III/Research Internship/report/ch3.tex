@@ -15,8 +15,9 @@ the MPC gives a reference trajectory to the tracker, which commands the nonlinea
 \end{figure}
 
 \section{Design of the Study}
-The study has three phases. Phase~1 builds the test bed and measures the controller on it with a perfect forecast. Phase~2 measures how the landing
-depends on the forecast error. Phase~3 calibrates the forecast uncertainty and tests it inside the controller. Each of the last two phases has a written
+The study has five phases. Phase~1 builds the test bed and measures the controller on it with a perfect forecast. Phase~2 measures how the landing
+depends on the forecast error. Phase~3 calibrates the forecast uncertainty and tests it inside the controller. Phases~4 and~5 find out where the gain of
+Phase~3 came from (Section~\ref{sec:m-followup}). Each phase from the second on has a written
 protocol that fixes the cells, the sample sizes, the success levels, the statistics and the rules of decision before the landings are run. After the first run a
 protocol can change only through an amendment log, in which each entry states what was found and whether a rule was changed. The controller, plant and
 deck files are frozen, and the hash of them is written into every result file.
@@ -205,3 +206,31 @@ continuous quantities and in no success rate is reported as such and does not pa
 \section{Step 0: Which Part of the Forecast Error Causes the Loss}
 Phase~2 shows that the loss is in normal speed and position and not in tilt, but not which forecast coordinate causes it. A descriptive step runs four screening cells on the catamaran at Hs 3.0 with the synthetic error at
 $\rho=0.7$ (about that of R-AR) on heave only, roll only, pitch only and all three, and measures the horizontal error of the R-AR extrapolation of the deck position. It changes no parameter and no decision rule.
+
+\section{Follow-up Studies: Arms and Rules}\label{sec:m-followup}
+Two studies were added after the Phase~3 result was known, to find out where its gain came from. Both keep the plant, the forecaster and the margin settings of Phase~3 and use seeds that no earlier run had used.
+
+\textbf{Phase 4.} Besides F0, B1 and P it runs the arms of Table~\ref{tab:arms4}. The scaling $\lambda$ is chosen from $\{0.1, 0.2, 0.3\}$ on tuning seeds, with the rule of Section~\ref{sec:margin}. The decisions rest on $H_s$ 2.0 and 3.0 with 500 paired landings per cell; $H_s$ 4.0~m (peak period 10.0~s) with 200 landings is descriptive.
+
+\begin{table}[H]
+\centering
+\caption{Arms added in Phase 4. All use R-AR, except that B1xy is given the true horizontal future of the deck.}
+\label{tab:arms4}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.10\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.44\linewidth}}
+\toprule
+Arm & Constraint & Question it answers \\
+\midrule
+C03 & constant half width of 0.3 m/s & is the uncertainty needed at all? \\
+B1xy & none; exact horizontal position and heading & how much of the loss is horizontal? \\
+Ps & $\max(0.3,\ 0.5-\lambda r)$, conformal $r$ & does the radius matter without saturation? \\
+B2s & the same with the Gaussian $r$ & comparator of Ps \\
+B4s & the same with the constant table & comparator of Ps \\
+Pf & as Ps with $\gamma=0$ (fixed level) & does adapting the level matter? \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two arms are called equivalent if the 95\,\% paired interval of their difference in failure rate lies within 3 points of zero; one is called better if it fails at least 3 points less often and the interval excludes zero; anything else is inconclusive. The share of the loss due to the horizontal forecast is $(f_{B1}-f_{B1xy})/(f_{B1}-f_{F0})$, where $f$ is the failure rate at the tight level.
+
+\textbf{Phase 5.} Its single question is whether P and C03 are equivalent. It runs B1, P and C03 at $H_s$ 2.0 and 3.0 with 2500 paired landings per cell, with no interim analysis. The margin of 3 points and the 95\,\% interval are those of Phase~4 (two one-sided tests at 2.5\,\% each). Equivalence is declared only if both seas show it, and no landings are added after the result is seen. With the disagreement between the two arms seen in Phase~4, the chance of declaring equivalence is close to 100\,\% if there is no difference, 87\,\% if the true difference is 1 point and 17\,\% if it is 2 points. Fixed beforehand as secondary outcomes were whether C03 is no worse than P by more than 3 points, the share of the gain of P that C03 reproduces, the landing times and the threshold sweep.

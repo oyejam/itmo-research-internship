@@ -1,0 +1,83 @@
+\section{What the Margin Did (Phases 4 and 5)}\label{sec:r-followup}
+Phase~3 left open a question that its design could not answer. The margin sat at its floor over most of the horizon, so B2, B4 and P all applied a bound of about 0.3~m/s, and the arm that applies that bound with no estimate of the forecast error at all had not been run. Two further studies were therefore made, each with a protocol written before its landings (Section~\ref{sec:m-followup}). Phase~4 ran nine arms on new seeds. Phase~5 repeated the main comparison with a sample large enough to decide it.
+
+\subsection{Success of the arms (Phase 4)}
+Table~\ref{tab:phase4} gives the tight-level success of the nine arms. All 10\,800 landings of Phase~4 ended in a landing. The sea of $H_s$ 4.0~m has 200 landings per cell and is descriptive.
+
+\begin{table}[H]
+\centering
+\caption{Phase 4: success at the tight level (\%). 500 landings per cell at $H_s$ 2.0 and 3.0, 200 at $H_s$ 4.0.}
+\label{tab:phase4}
+\small
+\begin{tabular}{p{0.10\linewidth}p{0.44\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}}
+\toprule
+Arm & What the controller uses & $H_s$ 2.0 & $H_s$ 3.0 & $H_s$ 4.0 \\
+\midrule
+F0 & perfect forecast & 98.8 & 99.2 & 100.0 \\
+B1 & no limit & 71.4 & 62.4 & 59.0 \\
+P & calibrated margin of Phase 3 & 82.0 & 75.6 & 66.0 \\
+C03 & constant limit of 0.3 m/s & 83.2 & 73.6 & 66.0 \\
+B1xy & no limit, exact horizontal forecast & 82.0 & 76.2 & 83.0 \\
+Ps & scaled margin, conformal radius & 72.2 & 68.8 & 55.5 \\
+B2s & scaled margin, Gaussian radius & 73.4 & 67.6 & 56.0 \\
+B4s & scaled margin, constant radius & 72.4 & 67.8 & 53.5 \\
+Pf & scaled margin, fixed level & 73.4 & 67.4 & 56.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The calibrated margin gains over B1 on these new seeds as it did in Phase~3: 10.6 points at $H_s$ 2.0 (interval 5.6 to 15.6) and 13.2 points at $H_s$ 3.0 (7.8 to 18.6). The constant limit C03 gains 11.8 points (6.8 to 16.6) and 11.2 points (5.8 to 16.4). The difference P minus C03 is $+1.2$ points ($-1.4$ to $+3.8$) and $-2.0$ points ($-4.6$ to $+0.4$). By the rule of Phase~4 this is inconclusive: neither arm is better, but the intervals reach beyond the 3 points that equivalence required. The rule asked for more than 500 landings can give. P and C03 disagree on pass or fail in 8 to 9\,\% of the seeds, so that even two identical controllers would have passed in both seas with a chance of only about 8\,\%. This weakness of the design was found after the run, and Phase~5 was planned to remove it.
+
+\subsection{The equivalence test (Phase 5)}
+Phase~5 ran B1, P and C03 on 2500 new seeds per sea. Table~\ref{tab:equiv} gives the result. One seed at $H_s$ 3.0 ended in an approach tumble in all three arms, before any limit acts, and is not counted.
+
+\begin{table}[H]
+\centering
+\caption{Phase 5: tight success (\%) and the difference of failure rate P minus C03 in points, with its 95\,\% interval, 2500 paired landings per cell. A positive difference means that P fails more often.}
+\label{tab:equiv}
+\small
+\begin{tabular}{p{0.08\linewidth}>{\centering\arraybackslash}p{0.08\linewidth}>{\centering\arraybackslash}p{0.08\linewidth}>{\centering\arraybackslash}p{0.08\linewidth}>{\centering\arraybackslash}p{0.30\linewidth}>{\centering\arraybackslash}p{0.12\linewidth}}
+\toprule
+$H_s$ & B1 & P & C03 & P minus C03 (interval) & $p$ \\
+\midrule
+2.0 & 71.0 & 83.1 & 84.0 & $0.9$ ($-0.3$ to $2.1$) & 0.18 \\
+3.0 & 62.1 & 72.0 & 72.3 & $0.3$ ($-1.0$ to $1.6$) & 0.72 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both intervals lie within 3 points of zero, so the calibrated margin and the constant limit are \textbf{equivalent} within that margin in both seas. The intervals exclude an advantage of the calibrated margin of more than 0.3 points at $H_s$ 2.0 and 1.0 point at $H_s$ 3.0. The gain over B1 is 12.1 points (9.9 to 14.4) and 9.9 points (7.4 to 12.4) for P, and 13.0 (10.8 to 15.2) and 10.2 (7.7 to 12.7) for C03. The share of the gain of P that the constant limit reproduces is 1.07 (0.97 to 1.19) and 1.03 (0.90 to 1.17), that is, all of it. The landing times of the two differ by less than 1\,\%.
+
+The cost of the lower limit is much the same with and without the estimator. The landings above the normal speed limit fall from 510 (B1) to 182 (P) and 137 (C03) at $H_s$ 2.0, and from 676 to 167 and 147 at $H_s$ 3.0. The landings above the position limit are 231, 238 and 261 at $H_s$ 2.0 but rise from 372 to 542 and 556 at $H_s$ 3.0. The rise in position failures noted in Section~\ref{sec:r-confirm} therefore comes with the lower limit itself and not with the estimate of uncertainty.
+
+Equivalence does not extend to every set of limits. In the threshold sweep (descriptive, not corrected for multiplicity), with limits 0.8 times as large as the tight ones the constant limit is the better of the two: P fails 3.9 points more often at $H_s$ 2.0 (1.9 to 5.9) and 2.5 points more often at $H_s$ 3.0 (0.9 to 4.2). From the tight limits upwards the two stay within 1 point of each other. At 1.5 times the tight limits and $H_s$ 3.0 both are slightly worse than no limit, by 2.2 and 2.5 points.
+
+\subsection{A margin that is not saturated}
+The scaled margin $\max(0.3,\ 0.5-\lambda r)$ with $\lambda=0.2$ meets its condition: Ps is at the floor in 1\,\% ($H_s$ 2.0) and 6\,\% ($H_s$ 3.0) of the margin steps at a lead of 1~s. Table~\ref{tab:scaled} gives the contrasts.
+
+\begin{table}[H]
+\centering
+\caption{Phase 4: contrasts of the scaled margin Ps, difference of failure rate in points with the 95\,\% interval (negative: Ps fails less), 500 paired landings.}
+\label{tab:scaled}
+\small
+\begin{tabular}{p{0.24\linewidth}>{\centering\arraybackslash}p{0.34\linewidth}>{\centering\arraybackslash}p{0.34\linewidth}}
+\toprule
+Contrast & $H_s$ 2.0 & $H_s$ 3.0 \\
+\midrule
+Ps against B2s & $1.2$ ($-0.8$ to $3.2$) & $-1.2$ ($-3.8$ to $1.4$) \\
+Ps against B4s & $0.2$ ($-2.2$ to $2.6$) & $-1.0$ ($-3.4$ to $1.4$) \\
+Ps against Pf & $1.2$ ($-1.0$ to $3.4$) & $-1.4$ ($-3.8$ to $1.0$) \\
+Ps against B1 & $-0.8$ ($-6.4$ to $4.8$) & $-6.4$ ($-12.2$ to $-0.4$) \\
+Ps against C03 & $11.0$ ($6.0$ to $16.0$) & $4.8$ ($-0.6$ to $10.4$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No difference was found between the conformal, Gaussian and constant radii, or between an adaptive and a fixed level; some intervals reach beyond 3 points, so equivalence is not claimed for these pairs. The scaled margin is also not a useful controller: it gains 0.8 and 6.4 points over B1, where the constant limit gains 11.8 and 11.2. This test of the calibration is weak, for two reasons. The bounds of the four scaled arms differ from one another by only about 0.03~m/s at most, and the value of $\lambda$ rests on 30 landings per setting, which gave 60, 73 and 57\,\% for 0.1, 0.2 and 0.3 and so do not point clearly to a best value. The fixed level held a coverage of 0.898 to 0.902 on the heave rate, as is expected of a rolling quantile in a stationary sea.
+
+\subsection{The share of the horizontal forecast}
+B1xy has the forecast of heave, roll and pitch of B1 and the true future of the horizontal position and heading of the deck. The share of the loss of B1 against F0 that disappears is 0.39 (0.27 to 0.49) at $H_s$ 2.0, 0.38 (0.29 to 0.46) at $H_s$ 3.0 and 0.59 (0.46 to 0.70) at $H_s$ 4.0. The position failures fall from 42 to 1 and from 77 to 1 of 500, and from 50 to 2 of 200. The remaining part of the loss, about six tenths in the two seas of the decisions, stays with the vertical and angular forecast. B1xy reaches 82.0 and 76.2\,\% with no limit at all, about the same as P. It uses information that no real system has, so it bounds what a better horizontal forecast could give and is not a controller.
+
+\subsection{The harsher sea}
+At $H_s$ 4.0~m the tight level can still be met with a perfect forecast (F0, 100\,\%). B1 falls to 59\,\%, and P and C03 both reach 66\,\%; the 7 points over B1 are not separated from zero with 200 landings (interval $-2$ to $+16$). The scaled arms are no better than B1. No decision rests on this sea.
+
