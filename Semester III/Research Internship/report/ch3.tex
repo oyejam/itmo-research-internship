@@ -15,9 +15,9 @@ the MPC gives a reference trajectory to the tracker, which commands the nonlinea
 \end{figure}
 
 \section{Design of the Study}
-The study has five phases. Phase~1 builds the test bed and measures the controller on it with a perfect forecast. Phase~2 measures how the landing
+The study has six phases. Phase~1 builds the test bed and measures the controller on it with a perfect forecast. Phase~2 measures how the landing
 depends on the forecast error. Phase~3 calibrates the forecast uncertainty and tests it inside the controller. Phases~4 and~5 find out where the gain of
-Phase~3 came from (Section~\ref{sec:m-followup}). Each phase from the second on has a written
+Phase~3 came from (Section~\ref{sec:m-followup}). Phase~6 tests the intervals and the margin in a sea that changes during the flight (Section~\ref{sec:m-changing}). Each phase from the second on has a written
 protocol that fixes the cells, the sample sizes, the success levels, the statistics and the rules of decision before the landings are run. After the first run a
 protocol can change only through an amendment log, in which each entry states what was found and whether a rule was changed. The controller, plant and
 deck files are frozen, and the hash of them is written into every result file.
@@ -234,3 +234,40 @@ Pf & as Ps with $\gamma=0$ (fixed level) & does adapting the level matter? \\
 Two arms are called equivalent if the 95\,\% paired interval of their difference in failure rate lies within 3 points of zero; one is called better if it fails at least 3 points less often and the interval excludes zero; anything else is inconclusive. The share of the loss due to the horizontal forecast is $(f_{B1}-f_{B1xy})/(f_{B1}-f_{F0})$, where $f$ is the failure rate at the tight level.
 
 \textbf{Phase 5.} Its single question is whether P and C03 are equivalent. It runs B1, P and C03 at $H_s$ 2.0 and 3.0 with 2500 paired landings per cell, with no interim analysis. The margin of 3 points and the 95\,\% interval are those of Phase~4 (two one-sided tests at 2.5\,\% each). Equivalence is declared only if both seas show it, and no landings are added after the result is seen. With the disagreement between the two arms seen in Phase~4, the chance of declaring equivalence is close to 100\,\% if there is no difference, 87\,\% if the true difference is 1 point and 17\,\% if it is 2 points. Fixed beforehand as secondary outcomes were whether C03 is no worse than P by more than 3 points, the share of the gain of P that C03 reproduces, the landing times and the threshold sweep.
+
+\section{A Changing Sea (Phase 6)}\label{sec:m-changing}
+Phases~1 to~5 use a sea whose statistics do not change, so the adaptive estimator has had little to adapt to. Phase~6 changes the sea during the flight. Its protocol was written after a pilot on seeds that the study does not use, and the pilot shaped the design: the margin of Phase~3 sits at its floor from a lead of 0.5~s on, so it cannot show a difference between estimators in a changing sea. The main study is therefore made at the level of the forecast interval, in flights without a landing (part~A), and a smaller study of landings is descriptive (part~B).
+
+\textbf{The changing deck.} Sea~A is the stationary sea of the cell, built exactly as in the earlier phases. Sea~B is an independent realisation (its own phases and mean direction) on the same vessel with the same slow heading change. The wave-induced motion of the deck is cross-faded from A to B. For the position, roll and pitch,
+\begin{equation}
+x(t)=\bar{x}(t)+a(t)\,w_A(t)+b(t)\,w_B(t),\qquad a=\cos\frac{\pi s}{2},\quad b=\sin\frac{\pi s}{2},
+\label{eq:crossfade}
+\end{equation}
+where $\bar{x}$ is the mean (the start position moved by the current, no mean heave), $w_A$ and $w_B$ are the wave-induced motions of the two seas, and $s$ rises from 0 to 1 as a smoothstep over a ramp of $T_r$ seconds from the start of the change $t_c$. Since $a^2+b^2=1$, the variance of the motion moves from that of sea A to that of sea B without a dip in between. Velocities and angular rates contain the time derivative of the weights, so that they stay the derivatives of the positions and angles; the yaw is that of the heading change, the same in both seas. The tests check the weights, the velocities against finite differences, the equality with the stationary deck before $t_c$ and, for a start beyond the end of the flight, exactly and in six stored landings of Phase~5, and the change of the standard deviation of the heave from one sea to the other.
+
+\textbf{Cells.} The change starts 15~s into the flight. The three seas are $H_s$ 1.0~m with $T_p$ 5.0~s, $H_s$ 2.0~m with 7.0~s and $H_s$ 3.0~m with 8.7~s. Table~\ref{tab:cells6} gives the cells.
+
+\begin{table}[H]
+\centering
+\caption{Cells of Phase 6. The change starts at 15~s of the flight.}
+\label{tab:cells6}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.12\linewidth}>{\centering\arraybackslash}p{0.2\linewidth}>{\centering\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.34\linewidth}}
+\toprule
+Cell & $H_s$ before and after (m) & Duration of the change (s) & Used for \\
+\midrule
+R10 & 1.0 to 3.0 & 10 & part A (rules), part B \\
+F10 & 3.0 to 1.0 & 10 & part A (check after a calming sea), part B \\
+R60 & 1.0 to 3.0 & 60 & part A, descriptive \\
+F60 & 3.0 to 1.0 & 60 & part A, descriptive \\
+M10 & 2.0 to 3.0 & 10 & part A, descriptive \\
+M10f & 3.0 to 2.0 & 10 & part A, descriptive \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Part A.} The forecaster is R-AR, and each flight lasts 300~s at 10~Hz with the 20-step forecast, and no landing. Each forecast is scored when its target time arrives, for four channels (heave, heave rate, roll and pitch) and three leads (0.5, 1.0 and 2.0~s), against the target coverage of 0.90. Six methods issue the interval. P is the conformal estimator of Phase~3 ($\gamma=0.02$, window of 1200 steps). Pw is P with a window of 300 steps. Pf is P with a fixed level ($\gamma=0$). B2 is the Gaussian radius, 1.645 times the root mean square of the errors in a window of 1200 steps. B4old and B4new are constant tables, the mean radius of P per lead and channel in stationary flights of 300~s in each sea (40 tuning flights per sea): B4old is the table of the sea before the change, which is what a system tuned for the old sea would hold, and B4new is the table of the sea after the change, which no real system could know at the time and which serves as an oracle for the constant radius. The windows are W0 (0 to 15~s, before the change), W1 (25 to 45~s), W2 (45 to 85~s) and W3 (185 to 300~s), in terms of the target time. There are 200 flights per cell and method, the same flights for every method, in four blocks of 50 seeds. The primary channel is the heave rate, which is the quantity that acts on the touchdown speed.
+
+\textbf{Rules of part A.} Fixed before the run, in cell R10 and for the heave rate. H1: the coverage of P lies within 0.85 to 0.95 at all three leads in both W1 and W2. H2: the difference between P and each of B2 and Pf in the mean distance of the coverage from 0.90, in W1, has a 95\,\% interval (bootstrap over the flights, 10\,000 resamples) wholly below $-0.05$ at all three leads. The reading is then evaluated in this order: adaptation protects the coverage (H1 and both H2); otherwise the interval does not hold (H1 fails for P); otherwise no advantage is shown (B2 or Pf lies in the band at all leads in W1); otherwise mixed. Cell F10 is a check that P also stays in the band after a calming sea. Secondary and descriptive outcomes are all other cells, Pw, the other channels, the width of the radius against that of the stationary radius of the new sea, and the recovery time, the first time after the end of the change (not earlier than 10~s after it) from which the coverage over a sliding window of 10~s stays within the band for 20~s.
+
+\textbf{Part B.} The arms F0, B1, P and C03 are those of Phase~4, on the nonlinear plant and the catamaran, in cells R10 and F10, with 300 paired landings per cell and arm on new seeds and no interim analysis. It is descriptive and claims no equivalence. The prediction written beforehand was that the margin of P is at its floor in at least 0.9 of the steps from a lead of 0.5~s on, and that P and C03 differ by at most 3 points at the tight level. A difference of 5 points or more with an interval that excludes zero would mean that the explanation by saturation is not enough.

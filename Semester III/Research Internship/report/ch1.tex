@@ -51,6 +51,7 @@ moving vessel, and to say which part of any improvement is due to the calibratio
 \item to implement adaptive conformal intervals with delayed feedback for the multistep forecast, and to test their coverage;
 \item to put the intervals into the controller as a margin on the touchdown speed, and to compare it with a controller without a margin, with the same constraint with no margin, and with a Gaussian and a constant margin;
 \item to test, in a follow-up, whether any gain of the margin needs the estimate of uncertainty at all;
+\item to test the intervals and the margin in a sea that changes during the flight, which is where an adaptive method is meant to help;
 \item to report each step with its sample size, intervals and limitations.
 \end{enumerate}
 
@@ -73,13 +74,16 @@ a Gaussian and a constant margin of the same average size. The result of that co
 the reason why this form of margin cannot separate the methods well.
 \item An equivalence test, with 2500 paired landings per sea, which shows that a constant lower speed limit with no estimate of uncertainty
 does as well as the calibrated margin, within 3 points, so that the gain of the margin cannot be credited to the forecast uncertainty.
+\item A test in a sea that changes during the flight, with 200 flights per cell and method. After a rise in wave height the adaptive interval keeps its
+coverage where a Gaussian and a fixed-level interval do not, and an adaptive margin on the touchdown speed does not turn that into better landings, because
+the margin saturates where the interval is wide and loosens where it narrows.
 \item A set of written protocols, an amendment log and tests, so that every number in the report can be
 reproduced by hand from the files in the project.
 \end{enumerate}
 
 \section{Scope and Limits}
 Everything here is simulation. The sea is a Gaussian sum of sinusoids, the vessel a linear response model with assumed hull
-parameters, the vehicle and tracker are designed for the study, and the forecaster is applied to a stationary sea. There is no
+parameters, the vehicle and tracker are designed for the study, and the forecaster is applied to a stationary sea, except in Phase~6, where the sea changes by a cross-fade between two simulated seas. There is no
 contact model at touchdown and no air wake over the deck. No real vessel record was available. The results therefore
 describe how this controller reacts to forecast error on this test bed, and they are not a claim about real vessels.
 The coverage of the intervals is shown empirically; no coverage guarantee for the landing is proved. The second and third uses of the
@@ -95,5 +99,5 @@ Chapter~\ref{ch:review} reviews the landing literature, the forecasting of ship 
 background theory used later. Chapter~\ref{ch:method} gives the methods: the sea, the vessel, the vehicle, the controller, the
 forecasters, the interval estimators, the margin, the arms, the statistics and the rules of decision. Chapter~\ref{ch:setup}
 describes the implementation, the tests, the seeds, the compute and the way the experiments were run and recorded.
-Chapter~\ref{ch:results} reports the results of the five phases with their limitations and decisions. Chapter~\ref{ch:conclusion}
+Chapter~\ref{ch:results} reports the results of the six phases with their limitations and decisions. Chapter~\ref{ch:conclusion}
 concludes and lists what should be done next.

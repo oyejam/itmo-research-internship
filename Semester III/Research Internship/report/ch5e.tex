@@ -1,0 +1,86 @@
+\section{A Changing Sea (Phase 6)}\label{sec:r-changing}
+The first five phases use a sea whose statistics do not change during a flight, which is the one condition in which an adaptive estimator has little to adapt to. Phase~6 changes the sea during the flight (Section~\ref{sec:m-changing}). A pilot on seeds outside the study, made before the protocol was written, showed that the margin of Phase~3 cannot show a difference in landings in such a sea: it sits at its floor from a lead of 0.5~s on, so P and C03 land alike whatever the interval does. The main study therefore asks about the interval itself, whether it keeps its coverage after the sea changes, in flights without landing (part~A). A smaller study of landings, which is descriptive, follows (part~B).
+
+\subsection{Coverage after a change of sea (part A)}
+Table~\ref{tab:chg-r10} gives the coverage of the heave rate in the cell that rules (R10: $H_s$ 1.0~m changing to 3.0~m over 10~s, starting 15~s into the flight), in the 20~s after the change (W1) and in the next 40~s (W2). Each value is from 200 flights of 300~s.
+
+\begin{table}[H]
+\centering
+\caption{Phase 6, cell R10: coverage of the 90\,\% interval of the heave rate at leads of 0.5, 1.0 and 2.0~s, in the windows W1 (25 to 45~s) and W2 (45 to 85~s) of the flight. 200 flights. The band for a held coverage is 0.85 to 0.95.}
+\label{tab:chg-r10}
+\small
+\begin{tabular}{p{0.16\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}>{\centering\arraybackslash}p{0.11\linewidth}}
+\toprule
+Method & W1, 0.5 s & W1, 1.0 s & W1, 2.0 s & W2, 0.5 s & W2, 1.0 s & W2, 2.0 s \\
+\midrule
+P & 0.94 & 0.94 & 0.93 & 0.91 & 0.93 & 0.92 \\
+Pw & 0.96 & 0.95 & 0.94 & 0.90 & 0.93 & 0.92 \\
+Pf & 0.56 & 0.47 & 0.65 & 0.86 & 0.84 & 0.86 \\
+B2 & 0.63 & 0.57 & 0.70 & 0.88 & 0.86 & 0.90 \\
+B4old & 0.47 & 0.35 & 0.67 & 0.63 & 0.48 & 0.80 \\
+B4new & 0.73 & 0.75 & 0.82 & 0.89 & 0.91 & 0.93 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The adaptive interval holds its coverage and the others do not.} P is inside the band at all three leads in both windows, so the first hypothesis of the protocol is met. The Gaussian radius (B2) and the conformal radius with a fixed level (Pf) fall far below the target in W1. The difference between P and each of them in the distance of the coverage from 0.90 is $-0.22$ ($-0.24$ to $-0.20$), $-0.26$ ($-0.29$ to $-0.24$) and $-0.15$ ($-0.17$ to $-0.13$) against B2 at the three leads, and $-0.29$ ($-0.31$ to $-0.27$), $-0.36$ ($-0.38$ to $-0.35$) and $-0.20$ ($-0.21$ to $-0.18$) against Pf, so the second hypothesis is met as well, by a wide margin. By the rule fixed beforehand the reading is that adaptation protects the coverage. A table made for the old sea (B4old) never recovers, as is to be expected. A table made for the new sea (B4new) is the one that no real system could have at the time of the change, and it too falls short in W1 (0.73 to 0.82), because the forecast error just after a change is larger than in a stationary sea of that height. The radius of P in W1 is 2.2, 2.4 and 2.5 times the stationary radius of the new sea at the three leads, which is what the larger error asks for, and it returns to about the stationary size in the last window (1.0 times at all three leads in W3, 185 to 300~s, where the coverage is 0.90).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig_phase6_coverage.png}
+\caption{Phase 6: coverage of the heave rate at a lead of 1~s over a sliding window of 10~s, 200 flights per cell. The grey band is the change of sea (10~s from 15~s). The green band is 0.85 to 0.95.}
+\label{fig:chg-coverage}
+\end{figure}
+
+\textbf{The coverage still falls during the change itself.} Figure~\ref{fig:chg-coverage} shows what the windows of the protocol, which start after the change, leave out. During the 10~s of the change in R10, P covers 0.77, 0.68 and 0.73 at the three leads, against 0.45, 0.41 and 0.61 for Pf and 0.47, 0.43 and 0.61 for B2. The adaptive interval does not prevent the loss of coverage when the sea changes, it shortens it. P stays inside the band from 13, 29 and 10~s after the end of the change (the third of these is the lowest value that the definition can give; the 95\,\% bootstrap intervals are 10 to 16, 25 to 38 and 10 to 37~s), while Pf needs 39, 43 and 39~s and B2 35, 39 and 29~s. A shorter window of 300 steps (Pw) does not help: its coverage in W1 and W2 is much the same as that of P, and it takes longer to recover (26, 36 and 35~s).
+
+\textbf{A sea that calms.} In F10 ($H_s$ 3.0~m changing to 1.0~m) P stays in the band at all three leads in W1 (0.91, 0.92, 0.92) and in W2 (0.90 at all three). The methods that do not adapt cover more than needed in the calm sea (Pf and B2 0.92 to 0.95 in W1 and 0.93 to 0.96 in W2, B4old 0.94 to 0.99), which means radii that are wider than necessary for a longer time, a cost and not a loss of protection. The table of the new calm sea (B4new) falls to 0.63 at 1~s in W1, since the error just after the change is still that of the rough sea.
+
+\textbf{Other changes.} Table~\ref{tab:chg-other} gives the coverage at a lead of 1~s in the other cells. For the slow change (R60, 60~s) the windows W1 and W2 lie inside the change, which ends at 75~s. P covers 0.83 in W1, a little below the band, and 0.92 in W2, while Pf and B2 cover 0.51 to 0.67; over the whole change (15 to 75~s) P covers 0.89, 0.88 and 0.89 at the three leads and B2 0.68, 0.63 and 0.77. For the moderate rise (M10, $H_s$ 2.0 to 3.0~m) P holds the band and the two others do not in W1 (0.75 and 0.76). For the falling changes (F60, M10f) the methods without adaptation stay within or above the band, as in F10.
+
+\begin{table}[H]
+\centering
+\caption{Phase 6, the other cells: coverage of the heave rate at a lead of 1.0~s in W1 (25 to 45~s) and W2 (45 to 85~s). 200 flights per cell.}
+\label{tab:chg-other}
+\small
+\begin{tabular}{p{0.30\linewidth}>{\centering\arraybackslash}p{0.09\linewidth}>{\centering\arraybackslash}p{0.09\linewidth}>{\centering\arraybackslash}p{0.09\linewidth}>{\centering\arraybackslash}p{0.09\linewidth}>{\centering\arraybackslash}p{0.09\linewidth}>{\centering\arraybackslash}p{0.09\linewidth}}
+\toprule
+Cell & P, W1 & P, W2 & Pf, W1 & Pf, W2 & B2, W1 & B2, W2 \\
+\midrule
+F10, $H_s$ 3.0 to 1.0, 10 s & 0.92 & 0.90 & 0.95 & 0.96 & 0.95 & 0.96 \\
+R60, $H_s$ 1.0 to 3.0, 60 s & 0.83 & 0.92 & 0.51 & 0.64 & 0.53 & 0.67 \\
+F60, $H_s$ 3.0 to 1.0, 60 s & 0.90 & 0.91 & 0.92 & 0.95 & 0.92 & 0.95 \\
+M10, $H_s$ 2.0 to 3.0, 10 s & 0.92 & 0.91 & 0.75 & 0.85 & 0.76 & 0.85 \\
+M10f, $H_s$ 3.0 to 2.0, 10 s & 0.91 & 0.90 & 0.92 & 0.93 & 0.92 & 0.93 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The other channels behave like the heave rate. In R10 at 1~s in W1 the coverage of P is 0.95 (heave), 0.92 (roll) and 0.93 (pitch), and that of B2 is 0.60, 0.69 and 0.71. In the stationary part before the change (W0) P covers 0.90 to 0.91 at 1~s in every cell.
+
+\subsection{Landings in a changing sea (part B)}
+Part~B lands the arms F0, B1, P and C03 of Phase~4 in R10 and F10, 300 landings per cell and arm on new seeds, and was planned only as a description. The change is over at 25~s, and the margin starts at 33.6~s on average in R10 and 37.2~s in F10, about 9 and 12~s later, so the landings take place in the new sea. All 2400 landings ended in a landing, with no approach tumbles. Table~\ref{tab:chg-landing} gives the tight success.
+
+\begin{table}[H]
+\centering
+\caption{Phase 6, part B: tight success (\%) and the difference of failure rate P minus C03 in points with its 95\,\% interval, 300 paired landings per cell. A positive difference means that P fails more often.}
+\label{tab:chg-landing}
+\small
+\begin{tabular}{p{0.07\linewidth}>{\centering\arraybackslash}p{0.08\linewidth}>{\centering\arraybackslash}p{0.08\linewidth}>{\centering\arraybackslash}p{0.08\linewidth}>{\centering\arraybackslash}p{0.08\linewidth}>{\centering\arraybackslash}p{0.30\linewidth}>{\centering\arraybackslash}p{0.10\linewidth}}
+\toprule
+Cell & F0 & B1 & C03 & P & P minus C03 (interval) & $p$ \\
+\midrule
+R10 & 99.3 & 56.7 & 72.7 & 73.3 & $-0.7$ ($-2.7$ to 1.0) & 0.73 \\
+F10 & 99.3 & 70.3 & 91.7 & 88.0 & 3.7 (0.3 to 7.0) & 0.052 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The lower limit gains a great deal in both cells and again does not need the estimate. Against B1 the constant limit gains 16.0 points (8.3 to 23.7) in R10 and 21.3 points (15.3 to 27.0) in F10, and P gains 16.7 points (9.0 to 24.3) and 17.7 points (11.7 to 23.7). The mean landing time rises by about 3~s (from 36.7 to 39.6~s for both margins in R10, and from 40.1 to 43.2~s for C03 and 42.9~s for P in F10). At the standard level every arm fails in at most 1.3\,\% of the landings.
+
+The prediction of the protocol is met in one cell and not in the other. In R10 the margin of P sits at its floor in 0.99 and 1.00 of the margin steps at leads of 0.5 and 1.0~s, P and C03 fail on the same criteria (45 on the normal speed, 41 on the position and 2 on the horizontal speed each) and the difference is $-0.7$ points, within 3 points of zero. In F10 the floor is held in 0.99 of the steps at those leads, but P fails 3.7 points more often than C03, and the interval (0.3 to 7.0) just excludes zero (exact test $p$ = 0.052). The difference is below the 5 points that the protocol set as the size that would show the explanation by saturation to be insufficient.
+
+The cause was found after the run and was not tested in advance. After the sea calms, the radius of P at the first lead is small: in F10 its mean over the margin is 0.18~m/s, and in 77\,\% of the landings that mean is below the 0.2~m/s at which the margin $\max(0.3,\ 0.5-r)$ leaves the floor, so P is at the floor in only 0.23 of the steps at a lead of 0.1~s (0.77 in R10, where the radius is 0.26~m/s). For these steps the bound of P is looser than the constant 0.3~m/s of C03. The touchdown speed relative to the deck is larger by 0.022~m/s on average (interval 0.011 to 0.034~m/s), and 30 landings of P fail the normal-speed limit against 19 of C03. The failures on position (7 and 9) and on horizontal speed (3 and 1) do not differ in a way that matters. The effect has one cell and a borderline test behind it, so it is a description of what happened and a lead for further work, not a result.
+
+\subsection{What the changing sea shows}
+The adaptive interval does what it is built to do, and the other estimators do not: after a change of sea state it returns to its coverage at least 10 to 29~s sooner than a Gaussian or a fixed-level interval, and after a rise in wave height only the adaptive intervals stay close to the target in the 20~s that follow. This is the evidence for adaptation that Phases~1 to~5 lacked. The setting is limited: one forecaster, and changes of 10 and 60~s between sea states that are each stationary. The limits of the result are as clear. Coverage is lost during the change in every method. The wider interval does not become better landings, because the margin cannot move more than 0.2~m/s and the radius of the interval leaves that range after about the second step. And where the interval narrows, in a calm sea, the margin of Phase~3 lets the bound loosen at the first steps and the landing is slightly worse than with the plain limit. In this test bed, then, the value of calibration is in the interval and not in the way the margin of Phase~3 uses it.

@@ -42,6 +42,9 @@ OUT = os.path.join(HERE, "Report_ResearchInternship.docx")
 TEXT_W = 6.27                                   # A4 with 1 inch margins, in inches
 FONT = "Times New Roman"
 MONO = "Consolas"
+# inline math that is only a subscript or superscript of plain text, as in CVaR$_{95}$
+LONE_SCRIPT = re.compile(r"^\s*([_^])\s*\{?\s*((?:[A-Za-z0-9.,+-]|\\top|\\prime|\\ast)+)\s*\}?\s*$")
+SCRIPT_SYMBOLS = {r"\top": "⊤", r"\prime": "′", r"\ast": "∗"}
 BLUE = RGBColor(0x1F, 0x4E, 0x9B)
 NBSP = "\u00a0"
 
@@ -674,7 +677,20 @@ def add_inline(par, text, doc, fmt=(), size=None, mono_col=False):
             elif size:
                 run.font.size = Pt(size)
         elif k == "m":
-            par._p.append(T.latex_to_omml(doc.mathrefs(seg[1])))
+            lone = LONE_SCRIPT.match(seg[1])
+            if lone:
+                # a subscript or superscript with nothing before it (CVaR$_{95}$, LDL$^{\top}$) is set as text: as an equation,
+                # Word would show an empty box for the missing base
+                body = lone.group(2)
+                for cmd, ch in SCRIPT_SYMBOLS.items():
+                    body = body.replace(cmd, ch)
+                run = par.add_run(body)
+                run.font.subscript = lone.group(1) == "_"
+                run.font.superscript = lone.group(1) == "^"
+                if size:
+                    run.font.size = Pt(size)
+            else:
+                par._p.append(T.latex_to_omml(doc.mathrefs(seg[1])))
         elif k == "link":
             add_hyperlink(par, seg[1], seg[2])
         elif k == "br":

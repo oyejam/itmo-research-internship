@@ -4,9 +4,9 @@
 
 This chapter places the study in the literature on landing on moving platforms, and then gives the background that the later chapters
 use: uncertainty in predictive control, conformal prediction, sea and vessel modelling, and the statistics of the comparisons. The
-scan of the landing literature was made on 5 December 2026 from web searches and arXiv abstracts. It did not include Scopus, Web of
-Science or IEEE Xplore queries, and for the works of 2026 only the abstracts were read. Statements that something was not found mean
-that it was not found in this scan.
+scan of the landing literature was made on 5 December 2026 and extended on 8 December 2026. It used web searches, arXiv, OpenAlex and a
+small number of IEEE Xplore queries. Scopus and Web of Science were not searched, and several works were read only in part or as
+abstracts. Statements that something was not found mean that it was not found in this scan.
 
 \section{Landing of a UAV on a Moving Platform}
 
@@ -21,18 +21,36 @@ may be, nor irregular seas, nor the effect of the tracker and of the rotor dynam
 Related work from the same group estimates the state of a vessel affected by waves from the UAV~\cite{novak2025}, and treats a 6-DOF vessel model
 for collaboration in large waves~\cite{novak2024}. Gupta et al.~\cite{gupta2023} land in harsh wind and turbulent water with an MPC that
 decomposes the vessel motion online. Stephenson et al.~\cite{stephenson2024} use a distributed MPC in which the cost of platform tilt is learned
-as a Gaussian process, which decides a time and a place to land on a tilting platform. Panjavarnam et al.~\cite{panjavarnam2025} review MPC for
+as a Gaussian process, which decides a time and a place to land on a tilting platform. In their indoor trials with the learned model, the
+penalty on the mean tilt alone raised the success over a controller without a tilt cost, and they note that a large added weight on the
+variance may give a larger tilt at touchdown. Panjavarnam et al.~\cite{panjavarnam2025} review MPC for
 UAV landing and describe the use of prediction of the platform motion as a common element.
 
 \subsection{Prediction of deck motion and its use}
 Recent work treats the prediction of the deck as a separate problem. Li et al.~\cite{li2026} use a learned forecast of the USV attitude to choose a
 landing window. Prachand et al.~\cite{prachand2026} forecast the heave 6~s ahead with a gated recurrent unit, select a peak, and
-constrain the MPC with a control barrier function, with 20 hardware trials; they report the root mean square error of the forecast and list the
-missing forecast uncertainty as a limitation. Schitz et al.~\cite{schitz2026} design a shrinking-horizon tube MPC for a helicopter with a guaranteed
-manoeuvre time, in which the landing target and time are assumed to be chosen from an existing ship-motion prediction. Stephenson and
+constrain the MPC with a control barrier function, with 20 hardware trials; they report the root mean square error of the forecast and name the
+use of forecast uncertainty in the choice of the window and in the trajectory as future work. Schitz et al.~\cite{schitz2026} design a shrinking-horizon tube MPC for a helicopter with a guaranteed
+manoeuvre time, in which the landing target and time are assumed to be chosen from an existing ship-motion prediction, whose errors they
+also leave to future work. Stephenson and
 Greeff~\cite{stephenson2026} study an impact-aware MPC for a heaving deck with a restitution law, which is a model of contact and not of
-prediction error. A hierarchical reinforcement-learning framework for landing on wave-disturbed platforms (WaveLander)~\cite{wavelander2026} was also published in 2026, and it gives no model-based guarantee. In
-all of these the forecast of the deck enters the controller as a point prediction.
+prediction error. A hierarchical reinforcement-learning framework for landing on wave-disturbed platforms (WaveLander)~\cite{wavelander2026},
+also of 2026, learns the timing of the touchdown without an explicit prediction of the platform motion. Where the works above use a forecast of
+the deck, it enters the controller as a point prediction.
+
+Other work comes closer to the present study. de Paula et al.~\cite{depaula2026} combine visual servoing with MPC and bring the forecast
+roll of the deck into the landing decision through a barrier cost. With roll motion only, at sea state 6, they report 94.8\,\% of simulated
+landings within the roll limit, against 82.7\,\% for a visual servoing law that uses the same forecast, and they show failed landings in
+flight that followed a wrong forecast. In a later paper~\cite{depaula2027} the root mean square of the recent
+forecast residuals at each lead is added to that cost. In indoor flights with a prediction horizon of 2~s, the success within the roll limit
+rose from 81.7 to 95.5\,\% (202 and 66 landings), while the landing attempts per minute fell by more than half. Hendrick and
+Horn~\cite{hendrick2024} flew 60 scaled landings to a virtual deck with autoregressive forecasts and a planner based on quadratic programming.
+The landings were reliable in moderate sea states. In high ones, the failures were most often early contact with the deck, which the authors
+tie to the underprediction of the deck motion at long leads; the forecast itself was not varied. Abdelkhalek and
+Bayezit~\cite{abdelkhalek2026} combine a filter that uses ranging and the inertial data sent by the vessel with a convex-programming planner
+and an MPC tracker. In 150 simulated landings per sea state, the share within a three-dimensional landing error of 0.5~m falls from 85\,\% at
+sea state 2 to 72\,\% at sea state 5. The deck is predicted by propagating a sinusoidal motion model from the filter estimate, as a point
+prediction, and the forecast error is neither varied nor separated from the estimation error and the tracking residuals.
 
 \section{Uncertainty in Predictive Control}
 Constrained MPC can be made robust to bounded disturbances by tightening the constraints with a bound on the error of a
@@ -75,9 +93,16 @@ methods for data that are not exchangeable, with a coverage gap that depends on 
 A forecast issued at time $t$ for lead $h$ is scored only at time $t+h$. The update~\eqref{eq:aci} therefore uses, at time $t$, the miss of the forecast
 issued $h$ steps earlier, with a delay of $h$ steps. Dixit et al.~\cite{dixit2022} apply adaptive conformal prediction to multistep predictions of dynamic
 agents inside a motion planner, and Zhou et al.~\cite{zhou2024} combine it with control barrier functions for safety-critical control. Cherenson and
-Panagou~\cite{cherenson2026} give a staggered form with multistep coverage guarantees and use it with a robust tube MPC for a quadcopter, and Eom and
-Ersal~\cite{eom2026} derive a conformal form for spectral risk measures. These works supply the machinery used here; none of them is applied to the forecast of a ship deck for
-landing in this scan.
+Panagou~\cite{cherenson2026} give a staggered form with multistep coverage guarantees and use it with a robust tube MPC for a simulated quadcopter, and Eom and
+Ersal~\cite{eom2026} derive a conformal form for spectral risk measures. Where the errors shift, an adaptive threshold has been reported to do
+better than a fixed one: Huriot et al.~\cite{huriot2026} set the switching threshold of a learned safety filter by adaptive conformal inference
+and report fewer violations than with a fixed threshold in simulation, in one of their two environments with the safe policy in use about as
+often. These works supply the machinery used here; none of them is applied to the forecast of a ship deck for landing in this scan.
+
+Conformal intervals have been put on forecasts of marine motion, without a controller. Qin et al.~\cite{qin2026} calibrate quantile
+forecasts of the heave of a research vessel once, on held-out data. Tamuly et al.~\cite{tamuly2026} update the coverage level online, with
+the delayed feedback of multistep forecasts, for the motion of floating wind turbine platforms, and find that the coverage recovers late after
+an abrupt change of conditions.
 
 \subsection{Conditional coverage and the selection of moments}
 The guarantee of the previous paragraphs is marginal. A landing is attempted at chosen moments, when the deck looks quiet, so the errors that matter are a selected subset of
@@ -99,7 +124,9 @@ Wilcoxon signed-rank test~\cite{wilcoxon1945}. The tail of a touchdown quantity 
 The autoregressive forecaster of the study is the classical linear predictor fitted by least squares~\cite{box2008}.
 
 \section{The Gap That This Study Addresses}
-The scan supports three observations. First, the forecast of the deck enters landing controllers as a point prediction in every work found, whether it comes from a model, a Gaussian process or a recurrent network.
-Second, no study was found of how the landing success of an MPC controller depends on the error of the deck forecast across sea states, nor a comparison of such controllers on a common irregular-sea benchmark.
-Third, the tools of online conformal calibration exist in the control literature but were not found applied to deck forecasts. The question of this report is narrower than a new method: it asks whether
+The scan supports three observations. First, the forecast of the deck mostly enters landing controllers as a point prediction. Two exceptions were found: Stephenson et al.~\cite{stephenson2024}
+can penalise the posterior variance of a Gaussian process tilt model, and de Paula et al.~\cite{depaula2027} add forecast uncertainty taken from past residuals to a barrier cost. No work was found that gives a landing
+controller an interval calibrated to a stated coverage. de Paula et al.\ aim at no coverage level; they check afterwards how many residuals fall within one and two of their error values (62 and 92\,\%, against 68.3 and 95.4\,\% for a Gaussian).
+Second, it has been reported that poor forecasts cost landing success~\cite{depaula2026,depaula2027,hendrick2024}. Among the works that could be read, none measures this cost for an MPC controller across sea states, or compares such controllers on a common irregular-sea benchmark.
+Third, the tools of online conformal calibration exist in the control literature and have reached forecasts of marine motion, but were not found applied to a deck forecast for landing. The question of this report is narrower than a new method: it asks whether
 the available tool improves the landing of a given controller in a controlled setting, and what part of any improvement is due to the calibration itself.
