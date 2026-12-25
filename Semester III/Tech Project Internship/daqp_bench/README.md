@@ -10,5 +10,4 @@ Code for the comparison of the controller's solver with DAQP (thesis Section 5.6
 | `laptop_test.py` | flies a landing with the structured solver and hands every QP to DAQP in both precisions (`--warm 1` starts DAQP from the shifted active set); writes `results/daqp_laptop*.json` |
 | `objective_check.py` | compares the objective reached by the two solvers on the same QPs; writes `results/daqp_objective.json` |
 
-Board firmware: `firmware/src/main_daqp.cpp`, environment `elite_f103ze_daqp`. How to run it on the board:
-`board_experiment/PROCEDURE_EXTRA.md`.
+Board firmware: `firmware/src/main_daqp.cpp`, environment `elite_f103ze_daqp`. It is built and flashed like the other firmware environments, as described in the Board section of the project README.
